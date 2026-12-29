@@ -6,28 +6,47 @@ import {FormsModule} from "@angular/forms";
 import {MatCheckboxModule} from "@angular/material/checkbox";
 import {MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef} from "@angular/material/dialog";
 import {MatIconModule} from "@angular/material/icon";
+import {MatMenuModule} from "@angular/material/menu";
 import {MatProgressSpinnerModule} from "@angular/material/progress-spinner";
-import {combineLatest, concat, filter, first, last, switchMap} from "rxjs";
+import {BehaviorSubject, combineLatest, concat, filter, first, last, switchMap} from "rxjs";
+import {CleColonneCourante, ColonneTableau} from "../../../../model/colonne-tableau.model";
 import {Compte} from "../../../../model/compte.model";
 import {CompteProche} from "../../../../model/compte-proche.model";
 import {Emprunt} from "../../../../model/emprunt.model";
 import {OperationCourante} from "../../../../model/operation-courante.model";
 import {OperationDialogData} from "../../../../model/operation-dialog-data.model";
 import {Operation} from "../../../../model/operation.model";
+import {ReduireChainePipe} from "../../../../shared/pipes/reduire-chaine.pipe";
 import {CompteService} from "../../../../shared/services/compte.service";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
+import {basculerColonneMasquee, chargerColonnesMasquees, enregistrerColonnesMasquees, estTelephone} from "../../../../shared/utils/colonnes";
 import {} from "../../../../shared/utils/utils";
 import {OperationCouranteAjoutComponent} from "../courante-ajout/operation-courante-ajout.component";
 import {OperationCouranteSupprimerComponent} from "../courante-supprimer/operation-courante-supprimer.component";
 
+const CLE_COLONNES = "compte.colonnesMasqueesCourantes";
+
 @Component({
     standalone: true,
-    imports: [CalendrierDirective, MatTooltipModule, CommonModule, FormsModule, MatDialogModule, MatIconModule, MatCheckboxModule, MatProgressSpinnerModule],
+    imports: [CalendrierDirective, MatTooltipModule, CommonModule, FormsModule, MatDialogModule, MatIconModule, MatCheckboxModule, MatMenuModule, MatProgressSpinnerModule, ReduireChainePipe],
     selector: "app-operation-courantes",
     templateUrl: "./operation-courantes.component.html",
     styleUrl: "./operation-courantes.component.scss",
 })
 export class OperationCourantesComponent implements OnInit {
+    // Téléphone : libellé et catégorie réduits à 15 caractères (texte entier dans l'infobulle) ; pas de réduction sur grand écran.
+    readonly longueurTexte = estTelephone() ? 15 : Number.MAX_SAFE_INTEGER;
+    readonly colonnes: ColonneTableau<CleColonneCourante>[] = [
+        {cle: "jour", libelle: "Jour"},
+        {cle: "libelle", libelle: "Libellé"},
+        {cle: "categorie", libelle: "Catégorie"},
+        {cle: "debit", libelle: "Débit"},
+        {cle: "credit", libelle: "Crédit"},
+        {cle: "modifier", libelle: "Modifier"},
+        {cle: "supprimer", libelle: "Supprimer"},
+    ];
+    // Colonnes masquées, gardées sur cet appareil ; par défaut sur téléphone : catégorie et supprimer.
+    masquees$ = new BehaviorSubject<CleColonneCourante[]>(chargerColonnesMasquees<CleColonneCourante>(CLE_COLONNES, ["categorie", "supprimer"]));
     lignes: OperationCourante[] = [];
     choix = new Set<number>();
     empruntsDuMois: Emprunt[] = [];
@@ -46,6 +65,11 @@ export class OperationCourantesComponent implements OnInit {
         private compteService: CompteService,
         public operationVarService: OperationVarService
     ) {}
+
+    basculerColonne(cle: CleColonneCourante, visible: boolean) {
+        this.masquees$.next(basculerColonneMasquee(this.masquees$.value, cle, visible));
+        enregistrerColonnesMasquees(CLE_COLONNES, this.masquees$.value);
+    }
 
     ngOnInit() {
         this.charger();

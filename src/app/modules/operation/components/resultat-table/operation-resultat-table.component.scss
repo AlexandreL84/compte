@@ -85,6 +85,11 @@ button.icone-pointee mat-icon {
     width: 22px;
     height: 22px;
     color: var(--primary);
+
+    // Non pointée / pas en différé : bleu clair, l'état actif ressort en bleu foncé.
+    &.inactif {
+        color: color-mix(in srgb, var(--primary) 35%, white);
+    }
 }
 
 // Différé posé : même taille que les icônes de pointage, lettre blanche sur fond bleu.
@@ -103,9 +108,23 @@ span.pastille {
     line-height: 1;
 }
 
+th.date,
+td.date {
+    min-width: 45px;
+}
 .date-courte,
 .petit-ecran {
     display: none;
+}
+// Bouton ⋮ des colonnes affichées, sur tous les écrans.
+button.filtre-icone.colonnes {
+    display: inline-flex;
+}
+// Liste des colonnes dans le menu ⋮.
+.choix-colonnes {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 12px;
 }
 // Filtre de différé sur téléphone : icône bleue, fond bleu quand le filtre est actif.
 button.filtre-icone {
@@ -124,13 +143,20 @@ button.filtre-icone {
 }
 // Téléphone : sans commentaire, tableau resserré pour tenir dans la largeur de l'écran (pas de défilement horizontal).
 @media (max-width: 600px) {
-    .commentaire,
     .date-longue,
     .grand-ecran {
         display: none;
     }
     button.filtre-icone.petit-ecran {
         display: inline-flex;
+    }
+    // Icônes à la place des libellés Pointée / Différé / Différé mois suivant.
+    th mat-icon.petit-ecran {
+        display: inline-block;
+        vertical-align: middle;
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
     }
     .date-courte {
         display: inline;
@@ -173,9 +199,9 @@ button.filtre-icone {
         flex-wrap: wrap;
         gap: 10px;
 
-        // Recherche réduite : elle tient sur la ligne des autres filtres.
+        // Recherche réduite : elle tient sur la ligne des autres filtres, avec le bouton ⋮.
         .filtre {
-            width: 150px;
+            width: 120px;
 
             // Sans cela, le champ garde sa largeur par défaut et dépasse.
             input {

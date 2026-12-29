@@ -5,9 +5,20 @@
     <mat-icon matTooltip="Créer une opération courante" class="plus" role="button" tabindex="0" (click)="creer()" (keydown.enter)="creer()">add_circle</mat-icon>
 </div>
 <mat-dialog-content class="boite">
-    <p>
+    <!-- Colonnes affichées (⋮) à droite du mois : choix gardé sur cet appareil. -->
+    @let masquees = (masquees$ | async) ?? [];
+    <div class="ligne-mois">
         <label>Mois <input type="month" [(ngModel)]="mois" (ngModelChange)="changerMois()" /></label>
-    </p>
+        <button type="button" class="colonnes" matTooltip="Colonnes affichées" [matMenuTriggerFor]="menuColonnes"><mat-icon>more_vert</mat-icon></button>
+        <mat-menu #menuColonnes="matMenu" xPosition="before">
+            <!-- Clic dans la liste : le menu reste ouvert pour cocher plusieurs colonnes. -->
+            <div class="choix-colonnes" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
+                @for (colonne of colonnes; track colonne.cle) {
+                    <mat-checkbox [checked]="!masquees.includes(colonne.cle)" (change)="basculerColonne(colonne.cle, $event.checked)">{{ colonne.libelle }}</mat-checkbox>
+                }
+            </div>
+        </mat-menu>
+    </div>
     @if (chargement) {
         <!-- Chargement : le titre, le mois et Fermer restent affichés. -->
         <div class="chargement"><mat-spinner diameter="40" /></div>
@@ -18,34 +29,62 @@
             <table>
                 <tr>
                     <th><mat-checkbox matTooltip="Tout cocher" [checked]="lignes.length > 0 && choix.size === lignes.length" (change)="toutCocher($event.checked)" /></th>
-                    <th>Jour</th>
-                    <th>Libellé</th>
-                    <th>Catégorie</th>
-                    <th>Débit</th>
-                    <th>Crédit</th>
-                    <th></th>
-                    <th></th>
+                    @if (!masquees.includes("jour")) {
+                        <th>Jour</th>
+                    }
+                    @if (!masquees.includes("libelle")) {
+                        <th>Libellé</th>
+                    }
+                    @if (!masquees.includes("categorie")) {
+                        <th>Catégorie</th>
+                    }
+                    @if (!masquees.includes("debit")) {
+                        <th>Débit</th>
+                    }
+                    @if (!masquees.includes("credit")) {
+                        <th>Crédit</th>
+                    }
+                    @if (!masquees.includes("modifier")) {
+                        <th></th>
+                    }
+                    @if (!masquees.includes("supprimer")) {
+                        <th></th>
+                    }
                 </tr>
                 @for (ligne of lignes; track ligne.id) {
                     <tr>
                         <td><mat-checkbox [matTooltip]="ligne.libelle" [checked]="choix.has(ligne.id!)" (change)="cocher(ligne.id!, $event.checked)" /></td>
-                        <td>{{ ligne.jour }}</td>
-                        <!-- texte : coupé au besoin sur téléphone. -->
-                        <td class="texte">
-                            {{ ligne.libelle }}
-                            @if (ligne.compte_destination_id) {
-                                {{ nomCompte(comptes, proches, ligne.compte_id) }} → {{ nomCompte(comptes, proches, ligne.compte_destination_id) }}
-                            }
-                        </td>
-                        <td class="texte">{{ ligne.categorie }}</td>
-                        <td>{{ ligne.debit | currency: "EUR" }}</td>
-                        <td>{{ ligne.credit | currency: "EUR" }}</td>
-                        <td class="icone">
-                            <mat-icon matTooltip="Modifier" class="icone" role="button" tabindex="0" (click)="modifier(ligne)" (keydown.enter)="modifier(ligne)">edit</mat-icon>
-                        </td>
-                        <td class="icone">
-                            <mat-icon matTooltip="Supprimer" class="icone" role="button" tabindex="0" (click)="supprimer(ligne)" (keydown.enter)="supprimer(ligne)">delete</mat-icon>
-                        </td>
+                        @if (!masquees.includes("jour")) {
+                            <td>{{ ligne.jour }}</td>
+                        }
+                        <!-- texte : sur téléphone, réduit à 15 caractères (texte entier dans l'infobulle) et coupé au besoin. -->
+                        @if (!masquees.includes("libelle")) {
+                            <td class="texte" [matTooltip]="(ligne.libelle ?? '').length > longueurTexte ? ligne.libelle : ''">
+                                {{ ligne.libelle | reduireChaine: longueurTexte }}
+                                @if (ligne.compte_destination_id) {
+                                    {{ nomCompte(comptes, proches, ligne.compte_id) }} → {{ nomCompte(comptes, proches, ligne.compte_destination_id) }}
+                                }
+                            </td>
+                        }
+                        @if (!masquees.includes("categorie")) {
+                            <td class="texte" [matTooltip]="(ligne.categorie ?? '').length > longueurTexte ? ligne.categorie : ''">{{ ligne.categorie | reduireChaine: longueurTexte }}</td>
+                        }
+                        @if (!masquees.includes("debit")) {
+                            <td>{{ ligne.debit | currency: "EUR" }}</td>
+                        }
+                        @if (!masquees.includes("credit")) {
+                            <td>{{ ligne.credit | currency: "EUR" }}</td>
+                        }
+                        @if (!masquees.includes("modifier")) {
+                            <td class="icone">
+                                <mat-icon matTooltip="Modifier" class="icone" role="button" tabindex="0" (click)="modifier(ligne)" (keydown.enter)="modifier(ligne)">edit</mat-icon>
+                            </td>
+                        }
+                        @if (!masquees.includes("supprimer")) {
+                            <td class="icone">
+                                <mat-icon matTooltip="Supprimer" class="icone" role="button" tabindex="0" (click)="supprimer(ligne)" (keydown.enter)="supprimer(ligne)">delete</mat-icon>
+                            </td>
+                        }
                     </tr>
                 }
             </table>

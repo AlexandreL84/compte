@@ -72,3 +72,37 @@ table {
         }
     }
 }
+// Mois à gauche, bouton ⋮ des colonnes affichées à droite.
+.ligne-mois {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 10px;
+
+    // « Mois » et le champ sur la même ligne.
+    label {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+    }
+
+    // width et margin-top : annule le style global des boutons de .boite (pleine largeur).
+    button.colonnes {
+        width: auto;
+        margin: 0 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 4px;
+        background: transparent;
+        box-shadow: none;
+        color: var(--primary);
+    }
+}
+// Liste des colonnes dans le menu ⋮.
+.choix-colonnes {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 12px;
+}

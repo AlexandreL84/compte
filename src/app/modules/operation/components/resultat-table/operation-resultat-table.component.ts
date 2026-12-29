@@ -1,6 +1,9 @@
 import {Component} from "@angular/core";
+import {MatIconRegistry} from "@angular/material/icon";
+import {DomSanitizer} from "@angular/platform-browser";
 import {BehaviorSubject, combineLatest, debounceTime, filter, map, Observable, of, switchMap, tap} from "rxjs";
 import {Utilisateur} from "../../../../model/banque.model";
+import {CleColonneResultat, ColonneTableau} from "../../../../model/colonne-tableau.model";
 import {Compte} from "../../../../model/compte.model";
 import {CompteProche} from "../../../../model/compte-proche.model";
 import {Operation} from "../../../../model/operation.model";
@@ -11,7 +14,16 @@ import {ResultatOperations} from "../../../../model/resultat-operations.model";
 import {CompteService} from "../../../../shared/services/compte.service";
 import {OperationActionsService} from "../../../../shared/services/operation/operation-actions.service";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
+import {basculerColonneMasquee, chargerColonnesMasquees, enregistrerColonnesMasquees, estTelephone} from "../../../../shared/utils/colonnes";
 import {isNotNullOrUndefined} from "../../../../shared/utils/utils";
+
+// Nouvelle clé : les choix par défaut ont changé (Modifier masqué au lieu de Supprimer sur téléphone).
+const CLE_COLONNES = "compte.colonnesMasqueesResultat";
+// « Clock Loader 20 / 60 » n'existent que dans Material Symbols : SVG déclarés dans le composant (différé, différé mois suivant).
+const CLOCK_LOADER_20 =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path fill="currentColor" d="M324-111.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5Zm397-127.31q99-98.82 99-241.19H480.26v-340Q338-820 239-721t-99 241q0 142 99 241t241 99q142 0 241-98.81Z"/></svg>';
+const CLOCK_LOADER_60 =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path fill="currentColor" d="M324-111.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5ZM240-240l240-240v-340q-142 0-241 98.81T140-480q0 68 26 130t74 110Z"/></svg>';
 
 @Component({
     selector: "app-operation-resultat-table",
@@ -20,6 +32,24 @@ import {isNotNullOrUndefined} from "../../../../shared/utils/utils";
 })
 export class OperationResultatTableComponent {
     readonly taille = 10;
+    // Téléphone : libellé et catégorie réduits à 15 caractères (texte entier dans l'infobulle) ; pas de réduction sur grand écran.
+    readonly telephone = estTelephone();
+    readonly longueurTexte = this.telephone ? 15 : Number.MAX_SAFE_INTEGER;
+    readonly colonnes: ColonneTableau<CleColonneResultat>[] = [
+        {cle: "date", libelle: "Date"},
+        {cle: "libelle", libelle: "Libellé"},
+        {cle: "categorie", libelle: "Catégorie"},
+        {cle: "commentaire", libelle: "Commentaire"},
+        {cle: "debit", libelle: "Débit"},
+        {cle: "credit", libelle: "Crédit"},
+        {cle: "pointee", libelle: "Pointée"},
+        {cle: "differe", libelle: "Différé"},
+        {cle: "suivant", libelle: "Différé mois suivant"},
+        {cle: "modifier", libelle: "Modifier"},
+        {cle: "supprimer", libelle: "Supprimer"},
+    ];
+    // Colonnes masquées, gardées sur cet appareil ; par défaut sur téléphone : commentaire, catégorie et modifier (un clic sur la ligne modifie).
+    masquees$ = new BehaviorSubject<CleColonneResultat[]>(chargerColonnesMasquees<CleColonneResultat>(CLE_COLONNES, ["commentaire", "categorie", "modifier"]));
 
     filtre$ = new BehaviorSubject<string>("");
     page$ = new BehaviorSubject<number>(0);
@@ -38,8 +68,12 @@ export class OperationResultatTableComponent {
     constructor(
         private compteService: CompteService,
         public operationVarService: OperationVarService,
-        public operationActionsService: OperationActionsService
+        public operationActionsService: OperationActionsService,
+        matIconRegistry: MatIconRegistry,
+        domSanitizer: DomSanitizer
     ) {
+        matIconRegistry.addSvgIconLiteral("clock_loader_20", domSanitizer.bypassSecurityTrustHtml(CLOCK_LOADER_20));
+        matIconRegistry.addSvgIconLiteral("clock_loader_60", domSanitizer.bypassSecurityTrustHtml(CLOCK_LOADER_60));
         // Émis à l'ouverture du compte et après chaque ajout, modification ou suppression.
         const rafraichissement$ = operationVarService.rafraichissement$.pipe(
             filter(isNotNullOrUndefined),
@@ -86,6 +120,16 @@ export class OperationResultatTableComponent {
         this.operationActionsService.choisirUtilisateurFiltre({titre, utilisateurs, choisi: filtre$.value}).subscribe(choix => this.choisirFiltre(filtre$, choix));
     }
 
+    basculerColonne(cle: CleColonneResultat, visible: boolean) {
+        this.masquees$.next(basculerColonneMasquee(this.masquees$.value, cle, visible));
+        enregistrerColonnesMasquees(CLE_COLONNES, this.masquees$.value);
+    }
+
+    // Ligne Total : nombre de colonnes visibles parmi celles fusionnées sous le libellé ou sous le solde.
+    visibles(masquees: CleColonneResultat[], cles: CleColonneResultat[]) {
+        return cles.filter(cle => !masquees.includes(cle)).length;
+    }
+
     // null = pas de filtre.
     choisirFiltre<Valeur>(filtre$: BehaviorSubject<Valeur | null>, valeur: Valeur | null) {
         this.premierePage();
@@ -110,6 +154,11 @@ export class OperationResultatTableComponent {
         const groupeAutre = comptes.find(compte => compte.id_table === autre)?.groupe;
         const precision = proches.find(proche => String(proche.id) === autre)?.nom ?? (groupeAutre !== groupeOuvert ? groupeAutre : undefined);
         return precision ? operation.libelle + " (" + precision + ")" : operation.libelle;
+    }
+
+    // Infobulle des icônes du tableau : l'état, puis l'action possible si l'utilisateur peut modifier.
+    infobulle(etat: string, action: string, modification: boolean | null) {
+        return modification ? etat + " – cliquer pour " + action : etat;
     }
 
     initiale(id: string | null, utilisateurs: Utilisateur[] | null) {

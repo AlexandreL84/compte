@@ -19,7 +19,7 @@
                 [class.actif]="(differe$ | async) !== null"
                 [matTooltip]="'Différé : ' + nomFiltre(differe$ | async, utilisateurs)"
                 (click)="choisirDiffere(differe$, utilisateurs, 'Différé')">
-                <mat-icon>schedule</mat-icon>
+                <mat-icon svgIcon="clock_loader_20" />
             </button>
             @if (utilisateurs.length === 1) {
                 <div class="form-input grand-ecran">
@@ -40,7 +40,7 @@
                 [class.actif]="(suivant$ | async) !== null"
                 [matTooltip]="'Différé mois suivant : ' + nomFiltre(suivant$ | async, utilisateurs)"
                 (click)="choisirDiffere(suivant$, utilisateurs, 'Différé mois suivant')">
-                <mat-icon>schedule</mat-icon>
+                <mat-icon svgIcon="clock_loader_60" />
             </button>
             @if (utilisateurs.length === 1) {
                 <div class="form-input grand-ecran">
@@ -59,6 +59,17 @@
             <mat-icon>search</mat-icon>
             <input type="search" [ngModel]="filtre$ | async" (ngModelChange)="filtrer($event)" matTooltip="Filtrer (libellé, catégorie, commentaire, montant)" />
         </label>
+        <!-- Colonnes affichées : choix gardé sur cet appareil. -->
+        @let masqueesMenu = (masquees$ | async) ?? [];
+        <button class="filtre-icone colonnes" matTooltip="Colonnes affichées" [matMenuTriggerFor]="menuColonnes"><mat-icon>more_vert</mat-icon></button>
+        <mat-menu #menuColonnes="matMenu" xPosition="before">
+            <!-- Clic dans la liste : le menu reste ouvert pour cocher plusieurs colonnes. -->
+            <div class="choix-colonnes" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
+                @for (colonne of colonnes; track colonne.cle) {
+                    <mat-checkbox [checked]="!masqueesMenu.includes(colonne.cle)" (change)="basculerColonne(colonne.cle, $event.checked)">{{ colonne.libelle }}</mat-checkbox>
+                }
+            </div>
+        </mat-menu>
     </div>
 }
 @if (resultat$ | async; as resultat) {
@@ -68,104 +79,178 @@
     @let comptes = (operationVarService.comptes$ | async) ?? [];
     <!-- Pointage, différés, Modifier / Supprimer : pas en consultation (colonnes gardées pour l'alignement). -->
     @let modification = operationVarService.modification$ | async;
+    <!-- Colonnes masquées par le bouton ⋮ (par défaut sur téléphone : commentaire, catégorie, modifier). -->
+    @let masquees = (masquees$ | async) ?? [];
     <table>
         <tr>
-            <th>Date</th>
-            <th>Libellé</th>
-            <th>Catégorie</th>
-            <th class="commentaire">Commentaire</th>
-            <th>Débit</th>
-            <th>Crédit</th>
-            <th class="centre etroite">Pointée</th>
-            <th class="centre etroite">Différé</th>
-            <th class="centre etroite">Différé mois suivant</th>
-            <th></th>
-            <th></th>
+            @if (!masquees.includes("date")) {
+                <th class="date">Date</th>
+            }
+            @if (!masquees.includes("libelle")) {
+                <th>Libellé</th>
+            }
+            @if (!masquees.includes("categorie")) {
+                <th>Catégorie</th>
+            }
+            @if (!masquees.includes("commentaire")) {
+                <th>Commentaire</th>
+            }
+            @if (!masquees.includes("debit")) {
+                <th>Débit</th>
+            }
+            @if (!masquees.includes("credit")) {
+                <th>Crédit</th>
+            }
+            <!-- Téléphone : icônes à la place des libellés (libellé dans l'infobulle de l'icône). -->
+            @if (!masquees.includes("pointee")) {
+                <th class="centre etroite"><span class="grand-ecran">Pointée</span><mat-icon class="petit-ecran" matTooltip="Pointée">check_circle</mat-icon></th>
+            }
+            @if (!masquees.includes("differe")) {
+                <th class="centre etroite"><span class="grand-ecran">Différé</span><mat-icon class="petit-ecran" matTooltip="Différé" svgIcon="clock_loader_20" /></th>
+            }
+            @if (!masquees.includes("suivant")) {
+                <th class="centre etroite"><span class="grand-ecran">Différé mois suivant</span><mat-icon class="petit-ecran" matTooltip="Différé mois suivant" svgIcon="clock_loader_60" /></th>
+            }
+            @if (!masquees.includes("modifier")) {
+                <th></th>
+            }
+            @if (!masquees.includes("supprimer")) {
+                <th></th>
+            }
         </tr>
         @for (operation of resultat.operations; track operation.id) {
             <!-- Clic sur la date, le libellé, la catégorie, le commentaire ou les montants : modification
                  (mêmes conditions que l'icône crayon ; pas pour les opérations liées à un emprunt). -->
             @let modifiable = modification && !operation.emprunts?.length;
             <tr>
-                <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">
-                    <!-- Téléphone : jour et mois seulement (l'année est celle du filtre). -->
-                    <span class="date-longue">{{ operation.date | date: "dd/MM/yyyy" }}</span><span class="date-courte">{{ operation.date | date: "dd/MM" }}</span>
-                </td>
-                <!-- texte : coupé au besoin sur téléphone (libellés sans espace). -->
-                <td class="texte" [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ libelle(operation, proches, comptes) }}</td>
-                <td class="texte" [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.categorie }}</td>
-                <td class="commentaire" [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.commentaire }}</td>
-                <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.debit | currency: "EUR" }}</td>
-                <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.credit | currency: "EUR" }}</td>
-                <td class="centre">
-                    <!-- En consultation : état affiché, sans clic possible. -->
-                    <!-- Pointée : rond bleu plein coché ; non pointée : contour bleu coché, fond transparent. -->
-                    <button [matTooltip]="operation.verif ? 'Dépointer' : 'Pointer'" class="pointe icone-pointee" (click)="operationActionsService.pointer(operation)" [disabled]="!modification">
-                        <mat-icon>{{ operation.verif ? "check_circle" : "check_circle_outline" }}</mat-icon>
-                    </button>
-                </td>
+                @if (!masquees.includes("date")) {
+                    <td class="date" [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">
+                        <!-- Téléphone : jour et mois seulement (l'année est celle du filtre). -->
+                        <span class="date-longue">{{ operation.date | date: "dd/MM/yyyy" }}</span><span class="date-courte">{{ operation.date | date: "dd/MM" }}</span>
+                    </td>
+                }
+                <!-- texte : sur téléphone, réduit à 15 caractères (texte entier dans l'infobulle) et coupé au besoin. -->
+                @if (!masquees.includes("libelle")) {
+                    @let texteLibelle = libelle(operation, proches, comptes);
+                    <td
+                        class="texte"
+                        [class.ouvrable]="modifiable"
+                        [matTooltip]="texteLibelle.length > longueurTexte ? texteLibelle : ''"
+                        (click)="modifiable && operationActionsService.modifier(operation)">
+                        {{ texteLibelle | reduireChaine: longueurTexte }}
+                    </td>
+                }
+                @if (!masquees.includes("categorie")) {
+                    <td
+                        class="texte"
+                        [class.ouvrable]="modifiable"
+                        [matTooltip]="(operation.categorie ?? '').length > longueurTexte ? operation.categorie : ''"
+                        (click)="modifiable && operationActionsService.modifier(operation)">
+                        {{ operation.categorie | reduireChaine: longueurTexte }}
+                    </td>
+                }
+                @if (!masquees.includes("commentaire")) {
+                    <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.commentaire }}</td>
+                }
+                @if (!masquees.includes("debit")) {
+                    <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.debit | currency: "EUR" }}</td>
+                }
+                @if (!masquees.includes("credit")) {
+                    <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.credit | currency: "EUR" }}</td>
+                }
+                @if (!masquees.includes("pointee")) {
+                    <!-- Infobulle sur la cellule : visible aussi en consultation, où le bouton est désactivé. -->
+                    <td class="centre" [matTooltip]="infobulle(operation.verif ? 'Pointée' : 'Non pointée', operation.verif ? 'dépointer' : 'pointer', modification)">
+                        <!-- En consultation : état affiché, sans clic possible. -->
+                        <!-- Pointée : rond bleu plein coché ; non pointée : contour bleu coché, fond transparent. -->
+                        <button class="pointe icone-pointee" (click)="operationActionsService.pointer(operation)" [disabled]="!modification">
+                            <!-- Non pointée : icône en bleu clair. -->
+                            <mat-icon [class.inactif]="!operation.verif">{{ operation.verif ? "check_circle" : "check_circle_outline" }}</mat-icon>
+                        </button>
+                    </td>
+                }
                 <!-- Différés, comme le pointage : horloge pour poser (opération non pointée), rond bleu avec ✓ ou l'initiale pour retirer.
                      ✓ quand le compte n'a qu'un utilisateur, sinon l'initiale de l'utilisateur concerné. -->
                 @for (moisSuivant of [false, true]; track moisSuivant) {
                     @let differe = moisSuivant ? operation.differe_mois_suivant : operation.differe;
-                    <td class="centre">
-                        @if (differe) {
-                            <button matTooltip="Retirer le différé" class="pointe" (click)="operationActionsService.retirerDiffere(operation)" [disabled]="!modification">
-                                <!-- En différé : rond bleu plein avec l'initiale (ou ✓) à l'intérieur. -->
-                                <span class="pastille">{{ utilisateurs?.length === 1 ? "✓" : initiale(differe, utilisateurs) }}</span>
-                            </button>
-                        } @else if (!operation.verif) {
-                            <button
-                                [matTooltip]="moisSuivant ? 'Mettre en différé mois suivant' : 'Mettre en différé'"
-                                class="pointe icone-pointee"
-                                (click)="operationActionsService.differer(operation, moisSuivant)"
-                                [disabled]="!modification">
-                                <!-- Pas en différé : icône horloge pour le poser. -->
-                                <mat-icon>schedule</mat-icon>
-                            </button>
+                    @if (!masquees.includes(moisSuivant ? "suivant" : "differe")) {
+                        <!-- Infobulle sur la cellule : état (et utilisateur) puis action possible. -->
+                        <td
+                            class="centre"
+                            [matTooltip]="
+                                differe
+                                    ? infobulle((moisSuivant ? 'Différé mois suivant : ' : 'Différé : ') + nomFiltre(differe, utilisateurs ?? []), 'retirer le différé', modification)
+                                    : operation.verif
+                                      ? ''
+                                      : infobulle(moisSuivant ? 'Pas en différé mois suivant' : 'Pas en différé', moisSuivant ? 'mettre en différé mois suivant' : 'mettre en différé', modification)
+                            ">
+                            @if (differe) {
+                                <button class="pointe" (click)="operationActionsService.retirerDiffere(operation)" [disabled]="!modification">
+                                    <!-- En différé : rond bleu plein avec l'initiale (ou ✓) à l'intérieur. -->
+                                    <span class="pastille">{{ utilisateurs?.length === 1 ? "✓" : initiale(differe, utilisateurs) }}</span>
+                                </button>
+                            } @else if (!operation.verif) {
+                                <button class="pointe icone-pointee" (click)="operationActionsService.differer(operation, moisSuivant)" [disabled]="!modification">
+                                    <!-- Pas en différé : icône en bleu clair, un clic le pose. -->
+                                    <mat-icon class="inactif" [svgIcon]="moisSuivant ? 'clock_loader_60' : 'clock_loader_20'" />
+                                </button>
+                            }
+                        </td>
+                    }
+                }
+                <!-- Une colonne par action : les icônes restent alignées même sans bouton Modifier. -->
+                @if (!masquees.includes("modifier")) {
+                    <td class="icone">
+                        @if (modification && !operation.emprunts?.length) {
+                            <mat-icon
+                                matTooltip="Modifier"
+                                class="icone"
+                                role="button"
+                                tabindex="0"
+                                (click)="operationActionsService.modifier(operation)"
+                                (keydown.enter)="operationActionsService.modifier(operation)"
+                                >edit</mat-icon
+                            >
                         }
                     </td>
                 }
-                <!-- Une colonne par action : les icônes restent alignées même sans bouton Modifier. -->
-                <td class="icone">
-                    @if (modification && !operation.emprunts?.length) {
-                        <mat-icon
-                            matTooltip="Modifier"
-                            class="icone"
-                            role="button"
-                            tabindex="0"
-                            (click)="operationActionsService.modifier(operation)"
-                            (keydown.enter)="operationActionsService.modifier(operation)"
-                            >edit</mat-icon
-                        >
-                    }
-                </td>
-                <td class="icone">
-                    @if (modification) {
-                        <mat-icon
-                            matTooltip="Supprimer"
-                            class="icone"
-                            role="button"
-                            tabindex="0"
-                            (click)="operationActionsService.supprimer(operation)"
-                            (keydown.enter)="operationActionsService.supprimer(operation)"
-                            >delete</mat-icon
-                        >
-                    }
-                </td>
+                @if (!masquees.includes("supprimer")) {
+                    <td class="icone">
+                        @if (modification) {
+                            <mat-icon
+                                matTooltip="Supprimer"
+                                class="icone"
+                                role="button"
+                                tabindex="0"
+                                (click)="operationActionsService.supprimer(operation)"
+                                (keydown.enter)="operationActionsService.supprimer(operation)"
+                                >delete</mat-icon
+                            >
+                        }
+                    </td>
+                }
             </tr>
         }
         @if (totaux) {
+            <!-- Fusions calculées selon les colonnes affichées, pour que les totaux restent sous Débit et Crédit. -->
+            @let avantMontants = visibles(masquees, ["date", "libelle", "categorie", "commentaire"]);
+            @let apresMontants = visibles(masquees, ["pointee", "differe", "suivant", "modifier", "supprimer"]);
+            @let solde = totaux.credit - totaux.debit;
             <tr class="ligne-total">
-                <!-- Colonne commentaire à part : masquée sur téléphone sans décaler les totaux. -->
-                <td colspan="3">Total ({{ totaux.nombre }} opérations)</td>
-                <td class="commentaire"></td>
-                <td>{{ totaux.debit | currency: "EUR" }}</td>
-                <td>{{ totaux.credit | currency: "EUR" }}</td>
-                @let solde = totaux.credit - totaux.debit;
-                <td colspan="5">
-                    Solde : <span [class.solde-negatif]="solde < 0">{{ solde | currency: "EUR" }}</span>
-                </td>
+                @if (avantMontants) {
+                    <td [attr.colspan]="avantMontants">Total ({{ totaux.nombre }} opérations)</td>
+                }
+                @if (!masquees.includes("debit")) {
+                    <td>{{ totaux.debit | currency: "EUR" }}</td>
+                }
+                @if (!masquees.includes("credit")) {
+                    <td>{{ totaux.credit | currency: "EUR" }}</td>
+                }
+                @if (apresMontants) {
+                    <td [attr.colspan]="apresMontants">
+                        Solde : <span [class.solde-negatif]="solde < 0">{{ solde | currency: "EUR" }}</span>
+                    </td>
+                }
             </tr>
         }
     </table>
