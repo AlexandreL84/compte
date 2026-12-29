@@ -5,6 +5,8 @@
 	"scripts": {
 		"start": "ng serve",
 		"build": "ng build",
+		"build:prod": "node scripts/environnement.js && ng build",
+		"build:pages": "node scripts/environnement.js && ng build --base-href /compte/",
 		"lint": "eslint --ignore-pattern src/index.html 'src/**/*.{ts,html}'",
 		"lint:fix": "eslint --ignore-pattern src/index.html 'src/**/*.{ts,html}' --fix"
 	},
