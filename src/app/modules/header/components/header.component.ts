@@ -3,6 +3,7 @@ import {Router} from "@angular/router";
 import {first} from "rxjs";
 import {Droit} from "../../../model/droit.enum";
 import {CompteService} from "../../../shared/services/compte.service";
+import {InstallationService} from "../../../shared/services/installation.service";
 import {OperationActionsService} from "../../../shared/services/operation/operation-actions.service";
 import {OperationVarService} from "../../../shared/services/operation/operation-var.service";
 
@@ -17,7 +18,8 @@ export class HeaderComponent {
         private router: Router,
         private compteService: CompteService,
         public operationActionsService: OperationActionsService,
-        public operationVarService: OperationVarService
+        public operationVarService: OperationVarService,
+        public installationService: InstallationService
     ) {}
 
     deconnexion() {

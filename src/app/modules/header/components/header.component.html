@@ -17,6 +17,18 @@
                 >add_card</mat-icon
             >
         }
+        <!-- Téléphone : installation sur l'écran d'accueil, quand le navigateur le permet et si ce n'est pas déjà fait. -->
+        @if (installationService.disponible$ | async) {
+            <mat-icon
+                matTooltip="Installer l'application"
+                class="seulement-mobile"
+                role="button"
+                tabindex="0"
+                (click)="installationService.installer()"
+                (keydown.enter)="installationService.installer()"
+                >install_mobile</mat-icon
+            >
+        }
         <mat-icon matTooltip="Déconnexion" role="button" tabindex="0" (click)="deconnexion()" (keydown.enter)="deconnexion()">power_settings_new</mat-icon>
     </span>
 </div>

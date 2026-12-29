@@ -374,6 +374,10 @@ app-choix-compte {
     }
 }
 
+// Actions réservées au téléphone (installation sur l'écran d'accueil).
+.header .droite mat-icon.seulement-mobile {
+    display: none;
+}
 // Écran de téléphone : actions réservées à un écran plus grand.
 @media (max-width: 600px) {
     .pas-mobile {
@@ -389,6 +393,9 @@ app-choix-compte {
     }
     .header .titre {
         font-size: 1.1em;
+    }
+    .header .droite mat-icon.seulement-mobile {
+        display: inline-block;
     }
     // Icônes sur une ligne : les premières à gauche, bilan, solde… à droite ; le choix du compte en dessous.
     .sousMenu {
