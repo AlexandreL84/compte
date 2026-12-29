@@ -136,15 +136,20 @@ button.filtre-icone {
         display: inline;
     }
     table {
-        font-size: 12px;
+        // 11px : les grands montants (12 345,67 €) tiennent sans élargir le tableau.
+        font-size: 11px;
 
         th,
         td {
             padding: 5px 1px;
             white-space: normal;
         }
+        // Libellés et catégories sans espace : coupés au besoin plutôt que d'élargir le tableau (dates et montants restent entiers).
+        td.texte {
+            overflow-wrap: anywhere;
+        }
         th {
-            font-size: 11px;
+            font-size: 10px;
         }
         th.etroite {
             width: auto;

@@ -394,6 +394,12 @@ app-choix-compte {
     .header .titre {
         font-size: 1.1em;
     }
+    // Barre de titre toujours visible en haut, sur toute la largeur, même en faisant défiler la page.
+    .header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
     .header .droite mat-icon.seulement-mobile {
         display: inline-block;
     }

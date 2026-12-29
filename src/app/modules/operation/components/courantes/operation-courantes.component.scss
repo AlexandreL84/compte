@@ -57,3 +57,18 @@ table {
         }
     }
 }
+// Téléphone : tableau resserré pour tenir dans la largeur de la fenêtre, sans défilement horizontal.
+@media (max-width: 600px) {
+    table {
+        font-size: 12px;
+
+        th,
+        td {
+            padding: 4px 2px;
+            white-space: normal;
+        }
+        td.texte {
+            overflow-wrap: anywhere;
+        }
+    }
+}

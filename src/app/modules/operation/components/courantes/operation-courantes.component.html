@@ -30,13 +30,14 @@
                     <tr>
                         <td><mat-checkbox [matTooltip]="ligne.libelle" [checked]="choix.has(ligne.id!)" (change)="cocher(ligne.id!, $event.checked)" /></td>
                         <td>{{ ligne.jour }}</td>
-                        <td>
+                        <!-- texte : coupé au besoin sur téléphone. -->
+                        <td class="texte">
                             {{ ligne.libelle }}
                             @if (ligne.compte_destination_id) {
                                 {{ nomCompte(comptes, proches, ligne.compte_id) }} → {{ nomCompte(comptes, proches, ligne.compte_destination_id) }}
                             }
                         </td>
-                        <td>{{ ligne.categorie }}</td>
+                        <td class="texte">{{ ligne.categorie }}</td>
                         <td>{{ ligne.debit | currency: "EUR" }}</td>
                         <td>{{ ligne.credit | currency: "EUR" }}</td>
                         <td class="icone">
@@ -77,8 +78,8 @@
                                 (change)="cocherEmprunt(emprunt.id!, $event.checked)" />
                         </td>
                         <td>{{ emprunt.date | date: "dd/MM/yyyy" }}</td>
-                        <td>{{ emprunt.libelle }}</td>
-                        <td>{{ emprunt.categorie }}</td>
+                        <td class="texte">{{ emprunt.libelle }}</td>
+                        <td class="texte">{{ emprunt.categorie }}</td>
                         <!-- Le crédit de l'emprunt est débité du compte. -->
                         <td>{{ emprunt.credit | currency: "EUR" }}</td>
                     </tr>

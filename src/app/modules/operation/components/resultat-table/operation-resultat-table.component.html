@@ -91,8 +91,9 @@
                     <!-- Téléphone : jour et mois seulement (l'année est celle du filtre). -->
                     <span class="date-longue">{{ operation.date | date: "dd/MM/yyyy" }}</span><span class="date-courte">{{ operation.date | date: "dd/MM" }}</span>
                 </td>
-                <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ libelle(operation, proches, comptes) }}</td>
-                <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.categorie }}</td>
+                <!-- texte : coupé au besoin sur téléphone (libellés sans espace). -->
+                <td class="texte" [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ libelle(operation, proches, comptes) }}</td>
+                <td class="texte" [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.categorie }}</td>
                 <td class="commentaire" [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.commentaire }}</td>
                 <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.debit | currency: "EUR" }}</td>
                 <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.credit | currency: "EUR" }}</td>

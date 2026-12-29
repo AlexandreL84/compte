@@ -363,7 +363,8 @@ export class OperationActionsService {
                 },
                 width: "1200px",
                 maxWidth: "95vw",
-                minWidth: "70vh",
+                // Jamais plus large que l'écran (70vh dépassait la largeur d'un téléphone).
+                minWidth: "min(70vh, 95vw)",
             })
             .afterClosed()
             .pipe(first(), filter(Boolean))
