@@ -1,0 +1,13 @@
+<h2 mat-dialog-title>Supprimer l'emprunt</h2>
+<mat-dialog-content class="boite">
+    <p>Supprimer « {{ emprunt.libelle }} » du {{ emprunt.date | date: "dd/MM/yyyy" }} ?</p>
+    <p>Crédit : {{ emprunt.credit | currency: "EUR" }}</p>
+    @if (emprunt.operation_id) {
+        <p class="negatif">L'opération ajoutée au compte sera aussi supprimée.</p>
+    }
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent toujours visibles. -->
+<mat-dialog-actions class="boite">
+    <button type="button" [mat-dialog-close]="true">Supprimer</button>
+    <button type="button" [mat-dialog-close]="false">Annuler</button>
+</mat-dialog-actions>

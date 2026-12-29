@@ -1,0 +1,16 @@
+<h2 mat-dialog-title>Nouvelle banque</h2>
+<mat-dialog-content class="boite">
+    <form id="formulaire-banque" #formulaire="ngForm" (ngSubmit)="valider()">
+        <div class="form-input">
+            <label for="nom">Nom de la banque</label>
+            <input id="nom" name="nom" [(ngModel)]="nom" required />
+        </div>
+        <span class="negatif">{{ erreur }}</span>
+    </form>
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent toujours visibles. -->
+<mat-dialog-actions class="boite">
+    <!-- Relié au formulaire par son id : valide le formulaire hors de la balise form. -->
+    <button type="submit" form="formulaire-banque" [disabled]="formulaire.invalid || !nom.trim()">Créer</button>
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

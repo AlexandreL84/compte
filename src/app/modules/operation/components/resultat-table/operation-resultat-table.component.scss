@@ -1,0 +1,182 @@
+.filtres {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 10px;
+
+    // Recherche : loupe devant le champ (le détail des champs filtrés est dans l'infobulle).
+    .filtre {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        width: min(360px, 100%);
+
+        mat-icon {
+            color: var(--primary);
+        }
+        input {
+            flex: 1;
+        }
+    }
+}
+.ligne-total td {
+    font-weight: bold;
+    border-top: 2px solid var(--primary);
+}
+.pagination {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+
+    // Précédent / suivant : boutons carrés avec une flèche.
+    button.page {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 6px;
+    }
+}
+button.pointe {
+    min-width: 28px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--primary);
+    font-size: 1.2em;
+
+    // Consultation : état lisible normalement, mais pas cliquable.
+    &:disabled {
+        opacity: 1;
+    }
+}
+td.icone {
+    width: 32px;
+    padding: 0 2px;
+}
+mat-icon.icone {
+    vertical-align: middle;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--primary);
+    cursor: pointer;
+}
+th.centre,
+td.centre {
+    text-align: center;
+}
+// Pointée, Différé, Différé mois suivant : colonnes étroites, libellé sur 2 lignes si besoin.
+th.etroite {
+    width: 90px;
+    max-width: 90px;
+    white-space: normal;
+}
+// Cellules qui ouvrent la modification de l'opération.
+td.ouvrable {
+    cursor: pointer;
+}
+// Icône de pointage, aux couleurs de l'application.
+button.icone-pointee mat-icon {
+    vertical-align: middle;
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    color: var(--primary);
+}
+
+// Différé posé : même taille que les icônes de pointage, lettre blanche sur fond bleu.
+span.pastille {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.date-courte,
+.petit-ecran {
+    display: none;
+}
+// Filtre de différé sur téléphone : icône bleue, fond bleu quand le filtre est actif.
+button.filtre-icone {
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--primary);
+
+    &.actif {
+        background: var(--primary);
+        color: white;
+    }
+}
+// Téléphone : sans commentaire, tableau resserré pour tenir dans la largeur de l'écran (pas de défilement horizontal).
+@media (max-width: 600px) {
+    .commentaire,
+    .date-longue,
+    .grand-ecran {
+        display: none;
+    }
+    button.filtre-icone.petit-ecran {
+        display: inline-flex;
+    }
+    .date-courte {
+        display: inline;
+    }
+    table {
+        font-size: 12px;
+
+        th,
+        td {
+            padding: 5px 1px;
+            white-space: normal;
+        }
+        th {
+            font-size: 11px;
+        }
+        th.etroite {
+            width: auto;
+            max-width: none;
+        }
+    }
+    button.pointe {
+        min-width: 0;
+        margin-right: 0;
+    }
+    button.icone-pointee mat-icon,
+    mat-icon.icone {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+    }
+    td.icone {
+        width: auto;
+    }
+    .filtres {
+        flex-wrap: wrap;
+        gap: 10px;
+
+        // Recherche réduite : elle tient sur la ligne des autres filtres.
+        .filtre {
+            width: 150px;
+
+            // Sans cela, le champ garde sa largeur par défaut et dépasse.
+            input {
+                min-width: 0;
+                width: 100%;
+            }
+        }
+    }
+}

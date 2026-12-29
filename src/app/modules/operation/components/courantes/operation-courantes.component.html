@@ -1,0 +1,98 @@
+@let comptes = (operationVarService.comptes$ | async) ?? [];
+@let proches = (operationVarService.comptesProches$ | async) ?? [];
+<div class="entete">
+    <h2 mat-dialog-title>Opérations courantes</h2>
+    <mat-icon matTooltip="Créer une opération courante" class="plus" role="button" tabindex="0" (click)="creer()" (keydown.enter)="creer()">add_circle</mat-icon>
+</div>
+<mat-dialog-content class="boite">
+    <p>
+        <label>Mois <input type="month" [(ngModel)]="mois" (ngModelChange)="changerMois()" /></label>
+    </p>
+    @if (chargement) {
+        <!-- Chargement : le titre, le mois et Fermer restent affichés. -->
+        <div class="chargement"><mat-spinner diameter="40" /></div>
+    } @else if (!lignes.length) {
+        <div class="vide">Aucune opération courante</div>
+    } @else {
+        <div class="table">
+            <table>
+                <tr>
+                    <th><mat-checkbox matTooltip="Tout cocher" [checked]="lignes.length > 0 && choix.size === lignes.length" (change)="toutCocher($event.checked)" /></th>
+                    <th>Jour</th>
+                    <th>Libellé</th>
+                    <th>Catégorie</th>
+                    <th>Débit</th>
+                    <th>Crédit</th>
+                    <th></th>
+                    <th></th>
+                </tr>
+                @for (ligne of lignes; track ligne.id) {
+                    <tr>
+                        <td><mat-checkbox [matTooltip]="ligne.libelle" [checked]="choix.has(ligne.id!)" (change)="cocher(ligne.id!, $event.checked)" /></td>
+                        <td>{{ ligne.jour }}</td>
+                        <td>
+                            {{ ligne.libelle }}
+                            @if (ligne.compte_destination_id) {
+                                {{ nomCompte(comptes, proches, ligne.compte_id) }} → {{ nomCompte(comptes, proches, ligne.compte_destination_id) }}
+                            }
+                        </td>
+                        <td>{{ ligne.categorie }}</td>
+                        <td>{{ ligne.debit | currency: "EUR" }}</td>
+                        <td>{{ ligne.credit | currency: "EUR" }}</td>
+                        <td class="icone">
+                            <mat-icon matTooltip="Modifier" class="icone" role="button" tabindex="0" (click)="modifier(ligne)" (keydown.enter)="modifier(ligne)">edit</mat-icon>
+                        </td>
+                        <td class="icone">
+                            <mat-icon matTooltip="Supprimer" class="icone" role="button" tabindex="0" (click)="supprimer(ligne)" (keydown.enter)="supprimer(ligne)">delete</mat-icon>
+                        </td>
+                    </tr>
+                }
+            </table>
+        </div>
+    }
+    @if (!chargement && empruntsDuMois.length) {
+        <h3>Emprunts du mois</h3>
+        <div class="table">
+            <table>
+                <tr>
+                    <th>
+                        <mat-checkbox
+                            matTooltip="Tout cocher"
+                            [checked]="choixEmprunts.size > 0 && choixEmprunts.size === empruntsAjoutables().length"
+                            [disabled]="!empruntsAjoutables().length"
+                            (change)="toutCocherEmprunts($event.checked)" />
+                    </th>
+                    <th>Date</th>
+                    <th>Libellé</th>
+                    <th>Catégorie</th>
+                    <th>Débit</th>
+                </tr>
+                @for (emprunt of empruntsDuMois; track emprunt.id) {
+                    <tr>
+                        <td>
+                            <mat-checkbox
+                                [matTooltip]="dejaAjoute(emprunt) ? 'Déjà sur le compte' : ''"
+                                [checked]="choixEmprunts.has(emprunt.id!)"
+                                [disabled]="dejaAjoute(emprunt)"
+                                (change)="cocherEmprunt(emprunt.id!, $event.checked)" />
+                        </td>
+                        <td>{{ emprunt.date | date: "dd/MM/yyyy" }}</td>
+                        <td>{{ emprunt.libelle }}</td>
+                        <td>{{ emprunt.categorie }}</td>
+                        <!-- Le crédit de l'emprunt est débité du compte. -->
+                        <td>{{ emprunt.credit | currency: "EUR" }}</td>
+                    </tr>
+                }
+            </table>
+        </div>
+    }
+    <span class="negatif">{{ erreur }}</span>
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent visibles. -->
+<mat-dialog-actions class="boite">
+    <!-- Rien à ajouter sans opération courante ni ligne d'emprunt à ajouter. -->
+    @if (!chargement && (lignes.length || empruntsAjoutables().length)) {
+        <button (click)="ajouter()" [disabled]="(!choix.size && !choixEmprunts.size) || !mois">Ajouter la sélection</button>
+    }
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

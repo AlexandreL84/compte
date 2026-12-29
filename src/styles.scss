@@ -1,0 +1,426 @@
+@import url('https://fonts.googleapis.com/css?family=Roboto:300,400,700');
+:root {
+    --primary: #0e526e;
+    --clair: #e2eaee;
+    --fond: #f2f7f9;
+}
+html, body {
+    height: 100%;
+}
+body {
+    margin: 0;
+    font: 14px Roboto, "Helvetica Neue", sans-serif;
+}
+button {
+    font: inherit;
+    min-height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--primary);
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 2px 4px #0004;
+
+    &:disabled {
+        opacity: .4;
+        cursor: default;
+    }
+}
+textarea {
+    font: inherit;
+    border: 0;
+    border-bottom: 1px solid #b4b4b4;
+    background: white;
+    resize: vertical;
+
+    &:focus {
+        border-bottom: 2px solid var(--primary);
+        outline: none;
+    }
+}
+input:not([type="checkbox"]), select {
+    font: inherit;
+    height: 32px;
+    border: 0;
+    border-bottom: 1px solid #b4b4b4;
+    background: white;
+
+    &:focus {
+        border-bottom: 2px solid var(--primary);
+        outline: none;
+    }
+}
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    height: 60px;
+    padding: 0 15px;
+    background: var(--primary);
+    color: white;
+
+    span {
+        flex: 1;
+    }
+    .titre {
+        flex: 0 1 auto;
+        text-align: center;
+        font-size: 2em;
+        font-weight: bold;
+    }
+    .droite {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 12px;
+
+        // Icônes blanches cliquables (créer banque, créer compte, déconnexion).
+        mat-icon {
+            font-size: 28px;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+        }
+    }
+}
+.menu {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 5px;
+}
+.sousMenu {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 15px;
+
+    align-items: center;
+
+    // Le choix du compte et les icônes qui suivent à droite.
+    app-choix-compte {
+        margin-left: auto;
+    }
+
+    // Boutons icônes (raccourcis, bilan, solde, emprunts, favori…) : carrés, description en infobulle.
+    button.raccourci {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 8px;
+    }
+    // Compte ouvert en favori : étoile jaune, comme dans la liste des comptes.
+    button.favori.actif mat-icon {
+        color: #f2a600;
+    }
+}
+// Cases à cocher (mat-checkbox) aux couleurs de l'application, compactes.
+// .mat-accent : couleur par défaut des mat-checkbox, fixée par le thème avec ce même sélecteur.
+.mat-mdc-checkbox.mat-accent {
+	--mdc-checkbox-selected-icon-color: var(--primary);
+	--mdc-checkbox-selected-focus-icon-color: var(--primary);
+	--mdc-checkbox-selected-hover-icon-color: var(--primary);
+	--mdc-checkbox-selected-pressed-icon-color: var(--primary);
+	--mdc-checkbox-selected-focus-state-layer-color: var(--primary);
+	--mdc-checkbox-selected-hover-state-layer-color: var(--primary);
+	--mdc-checkbox-selected-pressed-state-layer-color: var(--primary);
+	--mdc-checkbox-selected-checkmark-color: white;
+	--mdc-checkbox-state-layer-size: 32px;
+	--mat-checkbox-label-text-font: Roboto, "Helvetica Neue", sans-serif;
+	--mat-checkbox-label-text-size: 14px;
+	--mat-checkbox-label-text-tracking: normal;
+
+	// Sur l'en-tête bleu d'un tableau : case blanche, coche bleue.
+	th & {
+		--mdc-checkbox-unselected-icon-color: white;
+		--mdc-checkbox-unselected-hover-icon-color: white;
+		--mdc-checkbox-unselected-focus-icon-color: white;
+		--mdc-checkbox-selected-icon-color: white;
+		--mdc-checkbox-selected-focus-icon-color: white;
+		--mdc-checkbox-selected-hover-icon-color: white;
+		--mdc-checkbox-selected-pressed-icon-color: white;
+		--mdc-checkbox-selected-checkmark-color: var(--primary);
+		--mdc-checkbox-disabled-unselected-icon-color: rgba(255, 255, 255, 0.5);
+	}
+}
+.contenu {
+    padding: 0 10px;
+}
+.total {
+    text-align: center;
+    font-size: 1.3em;
+    color: var(--primary);
+}
+.table {
+    overflow-x: auto;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th {
+        background: var(--primary);
+        color: white;
+        text-align: left;
+    }
+    th, td {
+        padding: 8px;
+        border-bottom: 1px solid var(--clair);
+        white-space: nowrap;
+    }
+    tr:nth-child(even) td {
+        background: var(--fond);
+    }
+    td button {
+        min-height: 28px;
+        margin-right: 5px;
+    }
+}
+.boite {
+    button {
+        margin-top: 12px;
+        width: 100%;
+    }
+}
+// Boutons des fenêtres hors de la zone qui défile : toujours visibles, l'un sous l'autre.
+mat-dialog-actions.boite {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+
+    button {
+        margin: 0;
+    }
+}
+.boite form,
+.login form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.login {
+	width: min(320px, 90vw);
+    margin: 60px auto;
+}
+.negatif {
+    color: #c00;
+}
+// Solde du compte dans le menu : téléphone seulement.
+.solde-global {
+    display: none;
+}
+// Montant négatif : rouge et gras.
+.solde-negatif {
+    color: #c00;
+    font-weight: bold;
+}
+.titre-input {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+.form-input {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    line-height: 18px;
+
+    input:not([type="checkbox"]), select, textarea {
+        flex: 1;
+    }
+}
+// Liste de l'autocomplétion (et du choix de compte) alignée sur celle d'un select classique.
+.mat-mdc-autocomplete-panel, .mat-mdc-select-panel.liste-comptes {
+	--mat-autocomplete-background-color: white;
+	--mat-select-panel-background-color: white;
+	--mat-option-hover-state-layer-color: var(--primary);
+	--mat-option-focus-state-layer-color: var(--primary);
+	--mat-option-selected-state-layer-color: var(--primary);
+	--mat-option-label-text-font: Roboto, "Helvetica Neue", sans-serif;
+	--mat-option-label-text-size: 14px;
+	--mat-option-label-text-color: black;
+	--mat-option-selected-state-label-text-color: white;
+
+	padding: 0;
+	border: 1px solid #b4b4b4;
+
+	&.mdc-menu-surface {
+		border-radius: 0;
+		box-shadow: 0 2px 4px #0004;
+	}
+
+	.mat-mdc-option.mdc-list-item {
+		min-height: 24px;
+		padding: 2px 8px;
+
+		&:hover,
+		&.mat-mdc-option-active,
+		&.mdc-list-item--selected {
+			--mat-option-label-text-color: white;
+
+			.mdc-list-item__primary-text {
+				color: white;
+			}
+		}
+
+		.mat-pseudo-checkbox {
+			display: none;
+		}
+	}
+}
+// Choix du compte dans le menu : libellé et champ sur une ligne, champ comme un select classique.
+.menu label {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+// Le composant de choix du compte porte la largeur ; la liste en prend toute la place.
+app-choix-compte {
+	display: block;
+	flex: 0 0 300px;
+	width: 300px;
+}
+.choix-compte {
+	--mat-select-trigger-text-font: Roboto, "Helvetica Neue", sans-serif;
+	--mat-select-trigger-text-size: 14px;
+	--mat-select-placeholder-text-color: black;
+
+	display: inline-flex;
+	width: 100%;
+	box-sizing: border-box;
+	align-items: center;
+	height: 32px;
+	padding: 0 5px;
+	border-bottom: 1px solid #b4b4b4;
+	background: white;
+
+	&.mat-mdc-select-focused {
+		border-bottom: 2px solid var(--primary);
+	}
+}
+// Liste des comptes : groupes, banques, et groupe des anciens comptes cliquable.
+.mat-mdc-select-panel.liste-comptes {
+	--mat-optgroup-label-text-font: Roboto, "Helvetica Neue", sans-serif;
+	--mat-optgroup-label-text-size: 14px;
+	--mat-optgroup-label-text-weight: bold;
+
+	max-height: 70vh;
+
+	mat-optgroup {
+		display: block;
+	}
+
+	.mat-mdc-optgroup-label {
+		min-height: 24px;
+		padding: 2px 8px;
+	}
+	.sans-titre .mat-mdc-optgroup-label {
+		display: none;
+	}
+	.banque {
+		padding: 2px 8px 2px 16px;
+		color: #777;
+	}
+	.mat-mdc-option.mdc-list-item {
+		padding-left: 24px;
+	}
+	// Favoris séparés du reste de la liste par un espace et un trait.
+	mat-optgroup.favoris {
+		margin-bottom: 12px;
+		padding-bottom: 8px;
+		border-bottom: 1px solid #b4b4b4;
+	}
+	// Libellé à gauche, étoile des favoris à droite (Material place les mat-icon d'une option en tête : order les renvoie à la fin).
+	.mat-mdc-option .mdc-list-item__primary-text {
+		flex: 1;
+	}
+	mat-icon.favori {
+		order: 1;
+		margin: 0 0 0 10px;
+		font-size: 18px;
+		width: 18px;
+		height: 18px;
+		color: #b4b4b4;
+		cursor: pointer;
+
+		&.actif {
+			color: #f2a600;
+		}
+	}
+	.bascule {
+		padding: 2px 8px;
+		font-weight: bold;
+		cursor: pointer;
+
+		&:hover {
+			background: var(--clair);
+		}
+	}
+}
+@media (max-width: 800px) {
+    .header .titre {
+        font-size: 1.5em;
+    }
+    .menu {
+        flex-direction: column;
+    }
+    // Icônes alignées sur les mêmes lignes, à intervalle régulier.
+    .sousMenu {
+        gap: 10px;
+    }
+}
+
+// Écran de téléphone : actions réservées à un écran plus grand.
+@media (max-width: 600px) {
+    .pas-mobile {
+        display: none;
+    }
+    // Les mat-icon reçoivent leur display du style du composant, plus prioritaire que .pas-mobile seul.
+    .header .droite mat-icon.pas-mobile {
+        display: none;
+    }
+    // Même chose pour les boutons icônes du menu (import).
+    .sousMenu button.raccourci.pas-mobile {
+        display: none;
+    }
+    .header .titre {
+        font-size: 1.1em;
+    }
+    // Icônes sur une ligne : les premières à gauche, bilan, solde… à droite ; le choix du compte en dessous.
+    .sousMenu {
+        gap: 5px;
+
+        button.raccourci {
+            min-height: 32px;
+            padding: 0 4px;
+        }
+        button.raccourci.droite {
+            margin-left: auto;
+        }
+        // Réduit si besoin pour laisser la place au solde sur la même ligne (sinon il passerait à la ligne).
+        app-choix-compte {
+            order: 1;
+            flex: 0 1 300px;
+            min-width: 0;
+            max-width: calc(100% - 110px);
+            margin-left: 0;
+        }
+        .solde-global {
+            display: block;
+            order: 1;
+            margin-left: auto;
+            padding-right: 5px;
+            font-size: 1.2em;
+            white-space: nowrap;
+        }
+        // Retour à la ligne forcé avant le choix du compte.
+        &::after {
+            content: "";
+            flex-basis: 100%;
+        }
+    }
+}

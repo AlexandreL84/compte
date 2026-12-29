@@ -1,0 +1,5 @@
+node_modules/
+dist/
+
+# Configuration Supabase (URL et clé) : jamais dans le dépôt.
+src/environments/

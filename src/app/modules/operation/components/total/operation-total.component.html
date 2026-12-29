@@ -1,0 +1,97 @@
+@if (soldes$ | async; as soldes) {
+    <div class="resumes">
+        <!-- Téléphone : remplacé par la ligne Solde du tableau des différés et le solde à côté du choix du compte. -->
+        <table class="soldes grand-ecran">
+            <tr>
+                <th colspan="2">Soldes</th>
+            </tr>
+            <tr>
+                <td><strong>Solde</strong></td>
+                <td>
+                    <strong [class.solde-negatif]="soldes.solde < 0">{{ soldes.solde | currency: "EUR" }}</strong>
+                </td>
+            </tr>
+            @if (soldes.avecDiffere) {
+                <tr>
+                    <td>Après différé</td>
+                    <td [class.solde-negatif]="soldes.apresDiffere < 0">{{ soldes.apresDiffere | currency: "EUR" }}</td>
+                </tr>
+            }
+            @if (soldes.avecSuivant) {
+                <tr>
+                    <td>Après différé mois suivant</td>
+                    <td [class.solde-negatif]="soldes.apresMoisSuivant < 0">{{ soldes.apresMoisSuivant | currency: "EUR" }}</td>
+                </tr>
+            }
+        </table>
+        @if (soldes.avecDiffere || soldes.avecSuivant) {
+            <!-- Avec un seul utilisateur, sa ligne serait identique au total : seul le total est affiché, sans colonne Nom
+                 (téléphone : colonnes Différé, Mois en cours, Mois suivant, et « - » à la place du nom).
+                 Une colonne de différé à 0 est masquée ; le tableau prend la largeur de son contenu. -->
+            @let plusieurs = soldes.lignes.length > 1;
+            @let colonneDiffere = soldes.total.differe !== 0;
+            @let colonneSuivant = soldes.total.suivant !== 0;
+            <div class="table differes">
+                <table>
+                    <tr>
+                        @if (plusieurs) {
+                            <th class="grand-ecran">Nom</th>
+                        }
+                        <th class="petit-ecran">Différé</th>
+                        @if (colonneDiffere) {
+                            <th><span class="grand-ecran">Différé</span><span class="petit-ecran">Mois en cours</span></th>
+                        }
+                        @if (colonneSuivant) {
+                            <th><span class="grand-ecran">Différé mois suivant</span><span class="petit-ecran">Mois suivant</span></th>
+                        }
+                    </tr>
+                    @if (plusieurs) {
+                        @for (ligne of soldes.lignes; track ligne.nom) {
+                            <tr>
+                                <td>{{ ligne.nom }}</td>
+                                @if (colonneDiffere) {
+                                    <td>{{ ligne.differe | currency: "EUR" }}</td>
+                                }
+                                @if (colonneSuivant) {
+                                    <td>{{ ligne.suivant | currency: "EUR" }}</td>
+                                }
+                            </tr>
+                        }
+                    }
+                    <tr>
+                        @if (plusieurs) {
+                            <td class="grand-ecran"><strong>Total</strong></td>
+                        }
+                        <td class="petit-ecran">
+                            <strong>{{ plusieurs ? "Total" : "-" }}</strong>
+                        </td>
+                        @if (colonneDiffere) {
+                            <td>
+                                <strong>{{ soldes.total.differe | currency: "EUR" }}</strong>
+                            </td>
+                        }
+                        @if (colonneSuivant) {
+                            <td>
+                                <strong>{{ soldes.total.suivant | currency: "EUR" }}</strong>
+                            </td>
+                        }
+                    </tr>
+                    <!-- Téléphone : soldes après différé et après différé mois suivant, sous les colonnes correspondantes. -->
+                    <tr class="petit-ecran">
+                        <td><strong>Solde</strong></td>
+                        @if (colonneDiffere) {
+                            <td [class.solde-negatif]="soldes.apresDiffere < 0">
+                                <strong>{{ soldes.apresDiffere | currency: "EUR" }}</strong>
+                            </td>
+                        }
+                        @if (colonneSuivant) {
+                            <td [class.solde-negatif]="soldes.apresMoisSuivant < 0">
+                                <strong>{{ soldes.apresMoisSuivant | currency: "EUR" }}</strong>
+                            </td>
+                        }
+                    </tr>
+                </table>
+            </div>
+        }
+    </div>
+}

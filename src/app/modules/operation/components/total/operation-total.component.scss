@@ -1,0 +1,79 @@
+.resumes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 3px solid var(--primary);
+
+    > * {
+        flex: 0 0 45%;
+        box-sizing: border-box;
+        width: 45%;
+        margin: 1% 2%;
+    }
+
+    > .soldes {
+        flex-basis: 30%;
+        width: 30%;
+        min-width: 250px;
+    }
+    // Différés : largeur de leur contenu (nom, montants), avec un peu d'air entre les colonnes.
+    > .differes {
+        flex: 0 0 auto;
+        width: auto;
+
+        table {
+            width: auto;
+        }
+        th,
+        td {
+            box-sizing: border-box;
+            min-width: 170px;
+            padding-right: 30px;
+            white-space: nowrap;
+        }
+    }
+}
+.petit-ecran {
+    display: none;
+}
+@media (max-width: 600px) {
+    .grand-ecran {
+        display: none;
+    }
+    tr.petit-ecran {
+        display: table-row;
+    }
+    th.petit-ecran,
+    td.petit-ecran {
+        display: table-cell;
+    }
+    span.petit-ecran {
+        display: inline;
+    }
+    // Pas de séparation entre les soldes et le tableau.
+    .resumes {
+        margin-bottom: 10px;
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+    .resumes > *,
+    .resumes > .soldes,
+    .resumes > .differes {
+        flex-basis: 100%;
+        width: 100%;
+        margin: 10px 0;
+    }
+    // Différés : colonnes à la largeur de l'écran.
+    .resumes > .differes {
+        table {
+            width: 100%;
+        }
+        th,
+        td {
+            min-width: 0;
+            padding-right: 8px;
+        }
+    }
+}

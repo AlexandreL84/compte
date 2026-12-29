@@ -1,0 +1,19 @@
+<h2 mat-dialog-title>{{ data.moisSuivant ? "Mettre en différé mois suivant" : "Mettre en différé" }}</h2>
+<mat-dialog-content class="boite">
+    <!-- Résumé de l'opération, ex. « Sfr (Maison) - Débit de 11,97 € ». -->
+    <p>{{ data.operation?.libelle }} ({{ data.operation?.categorie }}) - {{ debit ? "Débit" : "Crédit" }} de {{ montant | currency: "EUR" }}</p>
+    <div class="form-input">
+        <label for="utilisateur">Différé de</label>
+        <select id="utilisateur" name="utilisateur" [(ngModel)]="utilisateur">
+            <option [ngValue]="null" disabled>-- Choisir --</option>
+            @for (utilisateur of operationVarService.utilisateurs$ | async; track utilisateur.user_id) {
+                <option [ngValue]="utilisateur.user_id">{{ utilisateur.nom }}</option>
+            }
+        </select>
+    </div>
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent toujours visibles. -->
+<mat-dialog-actions class="boite">
+    <button type="button" [disabled]="!utilisateur" [mat-dialog-close]="utilisateur">Mettre en différé</button>
+    <button type="button" mat-dialog-close>Annuler</button>
+</mat-dialog-actions>

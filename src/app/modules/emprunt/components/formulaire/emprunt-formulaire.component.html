@@ -1,0 +1,73 @@
+<h2 mat-dialog-title>{{ data.ajout ? "Ajouter un emprunt" : "Modifier l'emprunt" }}</h2>
+<mat-dialog-content class="boite">
+    <form id="formulaire-emprunt" #formulaire="ngForm" (ngSubmit)="valider()">
+        <div class="form-input">
+            <label for="date">Date</label>
+            <input matInput id="date" name="date" type="date" [(ngModel)]="emprunt.date" required />
+        </div>
+        <div class="form-input">
+            <label for="compte">Compte</label>
+            <!-- Une ligne déjà ajoutée au compte ne peut plus en changer. -->
+            <select id="compte" name="compte" [(ngModel)]="emprunt.compte_id" [disabled]="!!emprunt.operation_id" required>
+                <option value="" disabled>-- Choisir un compte --</option>
+                @for (compteParGroupe of comptesParGroupe$ | async; track compteParGroupe.groupe) {
+                    <optgroup [label]="compteParGroupe.groupe">
+                        @for (compteParBanque of compteParGroupe.banques; track compteParBanque.banque) {
+                            <option disabled>{{ compteParBanque.banque }}</option>
+                            @for (compte of compteParBanque.comptes; track compte.id_table) {
+                                <option [value]="compte.id_table">&nbsp;&nbsp;&nbsp;{{ compte.libelle }}</option>
+                            }
+                        }
+                    </optgroup>
+                }
+            </select>
+        </div>
+        <div class="form-input">
+            <label for="libelle">Libellé</label>
+            <input matInput id="libelle" name="libelle" [(ngModel)]="emprunt.libelle" [matAutocomplete]="autoLibelle" required />
+            <mat-autocomplete #autoLibelle="matAutocomplete">
+                @for (libelle of filtrerValeurs((empruntVarService.suggestions$ | async)?.libelles ?? [], emprunt.libelle); track libelle) {
+                    <mat-option [value]="libelle">{{ libelle }}</mat-option>
+                }
+            </mat-autocomplete>
+        </div>
+        <div class="form-input">
+            <label for="categorie">Catégorie</label>
+            <input matInput id="categorie" name="categorie" [(ngModel)]="emprunt.categorie" [matAutocomplete]="autoCategorie" required />
+            <mat-autocomplete #autoCategorie="matAutocomplete">
+                @for (categorie of filtrerValeurs((empruntVarService.suggestions$ | async)?.categories ?? [], emprunt.categorie); track categorie) {
+                    <mat-option [value]="categorie">{{ categorie }}</mat-option>
+                }
+            </mat-autocomplete>
+        </div>
+        <div class="form-input">
+            <label for="amortissement">Amortissement</label>
+            <input matInput id="amortissement" name="amortissement" type="number" step="0.01" [(ngModel)]="emprunt.amortissement" />
+        </div>
+        <div class="form-input">
+            <label for="interet">Intérêts</label>
+            <input matInput id="interet" name="interet" type="number" step="0.01" [(ngModel)]="emprunt.interet" />
+        </div>
+        <div class="form-input">
+            <label for="assurances">Assurances</label>
+            <input matInput id="assurances" name="assurances" type="number" step="0.01" [(ngModel)]="emprunt.assurances" />
+        </div>
+        <div class="form-input">
+            <label for="credit">Crédit</label>
+            <input matInput id="credit" name="credit" type="number" step="0.01" [(ngModel)]="emprunt.credit" />
+        </div>
+        @if (formulaire.submitted && !montantSaisi(emprunt)) {
+            <span class="negatif">Saisir un crédit</span>
+        }
+        <div class="form-input">
+            <mat-checkbox name="archive" [(ngModel)]="emprunt.archive">Archivé</mat-checkbox>
+        </div>
+        <span class="negatif">{{ erreur }}</span>
+    </form>
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent toujours visibles. -->
+<mat-dialog-actions class="boite">
+    <!-- Relié au formulaire par son id : valide le formulaire hors de la balise form. -->
+    <button type="submit" form="formulaire-emprunt" [disabled]="formulaire.invalid">{{ data.ajout ? "Ajouter" : "Enregistrer" }}</button>
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

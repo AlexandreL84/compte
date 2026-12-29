@@ -1,0 +1,178 @@
+<!-- Filtres masqués pendant le chargement du compte (spinner). -->
+@if (!(operationVarService.load$ | async)) {
+    <div class="filtres">
+        <select matTooltip="Année" [ngModel]="annee$ | async" (ngModelChange)="choisirAnnee($event)">
+            @for (annee of annees$ | async; track annee) {
+                <option [ngValue]="annee">{{ annee }}</option>
+            }
+        </select>
+        @let utilisateurs = (operationVarService.utilisateurs$ | async) ?? [];
+        <!-- Téléphone : case sans libellé (le nom est dans l'infobulle). -->
+        <div class="form-input" matTooltip="Pointées">
+            <mat-checkbox [ngModel]="(verif$ | async) === true" (ngModelChange)="choisirFiltre(verif$, $event ? true : null)"><span class="grand-ecran">Pointées</span></mat-checkbox>
+        </div>
+        <!-- Différés : une case avec un seul utilisateur, sinon le choix de l'utilisateur. -->
+        <!-- Téléphone : icônes du tableau, en fond bleu quand le filtre est actif ; plusieurs utilisateurs : fenêtre de choix. -->
+        @if (avecDiffere$ | async) {
+            <button
+                class="filtre-icone petit-ecran"
+                [class.actif]="(differe$ | async) !== null"
+                [matTooltip]="'Différé : ' + nomFiltre(differe$ | async, utilisateurs)"
+                (click)="choisirDiffere(differe$, utilisateurs, 'Différé')">
+                <mat-icon>schedule</mat-icon>
+            </button>
+            @if (utilisateurs.length === 1) {
+                <div class="form-input grand-ecran">
+                    <mat-checkbox [ngModel]="(differe$ | async) !== null" (ngModelChange)="choisirFiltre(differe$, $event ? utilisateurs[0].user_id : null)">Différées</mat-checkbox>
+                </div>
+            } @else {
+                <select class="grand-ecran" matTooltip="Différé" [ngModel]="differe$ | async" (ngModelChange)="choisirFiltre(differe$, $event)">
+                    <option [ngValue]="null">Différé : tous</option>
+                    @for (utilisateur of utilisateurs; track utilisateur.user_id) {
+                        <option [ngValue]="utilisateur.user_id">Différé : {{ utilisateur.nom }}</option>
+                    }
+                </select>
+            }
+        }
+        @if (avecSuivant$ | async) {
+            <button
+                class="filtre-icone petit-ecran"
+                [class.actif]="(suivant$ | async) !== null"
+                [matTooltip]="'Différé mois suivant : ' + nomFiltre(suivant$ | async, utilisateurs)"
+                (click)="choisirDiffere(suivant$, utilisateurs, 'Différé mois suivant')">
+                <mat-icon>schedule</mat-icon>
+            </button>
+            @if (utilisateurs.length === 1) {
+                <div class="form-input grand-ecran">
+                    <mat-checkbox [ngModel]="(suivant$ | async) !== null" (ngModelChange)="choisirFiltre(suivant$, $event ? utilisateurs[0].user_id : null)">Différées mois suivant</mat-checkbox>
+                </div>
+            } @else {
+                <select class="grand-ecran" matTooltip="Différé mois suivant" [ngModel]="suivant$ | async" (ngModelChange)="choisirFiltre(suivant$, $event)">
+                    <option [ngValue]="null">Mois suivant : tous</option>
+                    @for (utilisateur of utilisateurs; track utilisateur.user_id) {
+                        <option [ngValue]="utilisateur.user_id">Mois suivant : {{ utilisateur.nom }}</option>
+                    }
+                </select>
+            }
+        }
+        <label class="filtre">
+            <mat-icon>search</mat-icon>
+            <input type="search" [ngModel]="filtre$ | async" (ngModelChange)="filtrer($event)" matTooltip="Filtrer (libellé, catégorie, commentaire, montant)" />
+        </label>
+    </div>
+}
+@if (resultat$ | async; as resultat) {
+    @let utilisateurs = operationVarService.utilisateurs$ | async;
+    @let totaux = totaux$ | async;
+    @let proches = (operationVarService.comptesProches$ | async) ?? [];
+    @let comptes = (operationVarService.comptes$ | async) ?? [];
+    <!-- Pointage, différés, Modifier / Supprimer : pas en consultation (colonnes gardées pour l'alignement). -->
+    @let modification = operationVarService.modification$ | async;
+    <table>
+        <tr>
+            <th>Date</th>
+            <th>Libellé</th>
+            <th>Catégorie</th>
+            <th class="commentaire">Commentaire</th>
+            <th>Débit</th>
+            <th>Crédit</th>
+            <th class="centre etroite">Pointée</th>
+            <th class="centre etroite">Différé</th>
+            <th class="centre etroite">Différé mois suivant</th>
+            <th></th>
+            <th></th>
+        </tr>
+        @for (operation of resultat.operations; track operation.id) {
+            <!-- Clic sur la date, le libellé, la catégorie, le commentaire ou les montants : modification
+                 (mêmes conditions que l'icône crayon ; pas pour les opérations liées à un emprunt). -->
+            @let modifiable = modification && !operation.emprunts?.length;
+            <tr>
+                <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">
+                    <!-- Téléphone : jour et mois seulement (l'année est celle du filtre). -->
+                    <span class="date-longue">{{ operation.date | date: "dd/MM/yyyy" }}</span><span class="date-courte">{{ operation.date | date: "dd/MM" }}</span>
+                </td>
+                <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ libelle(operation, proches, comptes) }}</td>
+                <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.categorie }}</td>
+                <td class="commentaire" [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.commentaire }}</td>
+                <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.debit | currency: "EUR" }}</td>
+                <td [class.ouvrable]="modifiable" (click)="modifiable && operationActionsService.modifier(operation)">{{ operation.credit | currency: "EUR" }}</td>
+                <td class="centre">
+                    <!-- En consultation : état affiché, sans clic possible. -->
+                    <!-- Pointée : rond bleu plein coché ; non pointée : contour bleu coché, fond transparent. -->
+                    <button [matTooltip]="operation.verif ? 'Dépointer' : 'Pointer'" class="pointe icone-pointee" (click)="operationActionsService.pointer(operation)" [disabled]="!modification">
+                        <mat-icon>{{ operation.verif ? "check_circle" : "check_circle_outline" }}</mat-icon>
+                    </button>
+                </td>
+                <!-- Différés, comme le pointage : horloge pour poser (opération non pointée), rond bleu avec ✓ ou l'initiale pour retirer.
+                     ✓ quand le compte n'a qu'un utilisateur, sinon l'initiale de l'utilisateur concerné. -->
+                @for (moisSuivant of [false, true]; track moisSuivant) {
+                    @let differe = moisSuivant ? operation.differe_mois_suivant : operation.differe;
+                    <td class="centre">
+                        @if (differe) {
+                            <button matTooltip="Retirer le différé" class="pointe" (click)="operationActionsService.retirerDiffere(operation)" [disabled]="!modification">
+                                <!-- En différé : rond bleu plein avec l'initiale (ou ✓) à l'intérieur. -->
+                                <span class="pastille">{{ utilisateurs?.length === 1 ? "✓" : initiale(differe, utilisateurs) }}</span>
+                            </button>
+                        } @else if (!operation.verif) {
+                            <button
+                                [matTooltip]="moisSuivant ? 'Mettre en différé mois suivant' : 'Mettre en différé'"
+                                class="pointe icone-pointee"
+                                (click)="operationActionsService.differer(operation, moisSuivant)"
+                                [disabled]="!modification">
+                                <!-- Pas en différé : icône horloge pour le poser. -->
+                                <mat-icon>schedule</mat-icon>
+                            </button>
+                        }
+                    </td>
+                }
+                <!-- Une colonne par action : les icônes restent alignées même sans bouton Modifier. -->
+                <td class="icone">
+                    @if (modification && !operation.emprunts?.length) {
+                        <mat-icon
+                            matTooltip="Modifier"
+                            class="icone"
+                            role="button"
+                            tabindex="0"
+                            (click)="operationActionsService.modifier(operation)"
+                            (keydown.enter)="operationActionsService.modifier(operation)"
+                            >edit</mat-icon
+                        >
+                    }
+                </td>
+                <td class="icone">
+                    @if (modification) {
+                        <mat-icon
+                            matTooltip="Supprimer"
+                            class="icone"
+                            role="button"
+                            tabindex="0"
+                            (click)="operationActionsService.supprimer(operation)"
+                            (keydown.enter)="operationActionsService.supprimer(operation)"
+                            >delete</mat-icon
+                        >
+                    }
+                </td>
+            </tr>
+        }
+        @if (totaux) {
+            <tr class="ligne-total">
+                <!-- Colonne commentaire à part : masquée sur téléphone sans décaler les totaux. -->
+                <td colspan="3">Total ({{ totaux.nombre }} opérations)</td>
+                <td class="commentaire"></td>
+                <td>{{ totaux.debit | currency: "EUR" }}</td>
+                <td>{{ totaux.credit | currency: "EUR" }}</td>
+                @let solde = totaux.credit - totaux.debit;
+                <td colspan="5">
+                    Solde : <span [class.solde-negatif]="solde < 0">{{ solde | currency: "EUR" }}</span>
+                </td>
+            </tr>
+        }
+    </table>
+    <div class="pagination">
+        <button class="page" matTooltip="Page précédente" (click)="page$.next(resultat.page - 1)" [disabled]="resultat.page === 0"><mat-icon>chevron_left</mat-icon></button>
+        <span>Page {{ resultat.page + 1 }} / {{ resultat.nombrePages }} ({{ resultat.nombre }} opérations)</span>
+        <button class="page" matTooltip="Page suivante" (click)="page$.next(resultat.page + 1)" [disabled]="resultat.page + 1 >= resultat.nombrePages">
+            <mat-icon>chevron_right</mat-icon>
+        </button>
+    </div>
+}

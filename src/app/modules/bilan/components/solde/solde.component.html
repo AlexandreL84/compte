@@ -1,0 +1,43 @@
+@let bilan = bilan$ | async;
+<h2 mat-dialog-title>
+    <div class="titre">
+        <span>Solde</span>
+        @if (bilan) {
+            <span [class.solde-negatif]="bilan.total < 0">{{ bilan.total | currency: "EUR" }}</span>
+        }
+    </div>
+</h2>
+<mat-dialog-content class="boite">
+    <span class="negatif">{{ erreur$ | async }}</span>
+    @if (bilan) {
+        @for (groupe of bilan.groupes; track groupe.nom) {
+            <table>
+                <colgroup>
+                    <col class="compte" />
+                    <col class="solde" />
+                </colgroup>
+                <tr>
+                    <th>{{ groupe.nom }}</th>
+                    <th class="montant">Solde</th>
+                </tr>
+                @for (compte of groupe.comptes; track $index) {
+                    <tr>
+                        <!-- Clic sur le compte : la fenêtre se ferme et le compte s'ouvre. -->
+                        <td>
+                            <a class="lien-compte" [routerLink]="['/compte', compte.id]" mat-dialog-close>{{ compte.libelle }}</a>
+                        </td>
+                        <td class="montant" [class.solde-negatif]="compte.solde < 0">{{ compte.solde | currency: "EUR" }}</td>
+                    </tr>
+                }
+                <tr class="sous-total">
+                    <td>Total {{ groupe.nom }}</td>
+                    <td class="montant" [class.solde-negatif]="groupe.total < 0">{{ groupe.total | currency: "EUR" }}</td>
+                </tr>
+            </table>
+        }
+    }
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : le bouton Fermer reste toujours visible. -->
+<mat-dialog-actions class="boite">
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

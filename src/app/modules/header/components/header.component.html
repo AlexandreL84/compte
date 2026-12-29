@@ -1,0 +1,22 @@
+<div class="header">
+    <span></span>
+    <span class="titre">{{ operationVarService.titre$ | async }}</span>
+    <span class="droite">
+        <!-- Création de banques et de comptes : droit Modification totale, pas sur téléphone. -->
+        @if ((operationVarService.droit$ | async) === droits.ModificationTotal) {
+            <mat-icon
+                matTooltip="Créer une banque"
+                class="pas-mobile"
+                role="button"
+                tabindex="0"
+                (click)="operationActionsService.creerBanque()"
+                (keydown.enter)="operationActionsService.creerBanque()"
+                >add_business</mat-icon
+            >
+            <mat-icon matTooltip="Créer un compte" class="pas-mobile" role="button" tabindex="0" (click)="operationActionsService.creerCompte()" (keydown.enter)="operationActionsService.creerCompte()"
+                >add_card</mat-icon
+            >
+        }
+        <mat-icon matTooltip="Déconnexion" role="button" tabindex="0" (click)="deconnexion()" (keydown.enter)="deconnexion()">power_settings_new</mat-icon>
+    </span>
+</div>

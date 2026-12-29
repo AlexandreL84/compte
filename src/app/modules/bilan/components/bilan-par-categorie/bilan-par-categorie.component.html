@@ -1,0 +1,170 @@
+<h2 mat-dialog-title>
+    <div class="titre">
+        <span>Bilan par catégorie</span>
+        <!-- Bascule tableau / camembert. -->
+        <mat-icon [matTooltip]="camembert ? 'Afficher le tableau' : 'Afficher le camembert'" role="button" tabindex="0" (click)="camembert = !camembert" (keydown.enter)="camembert = !camembert">{{
+            camembert ? "table_rows" : "pie_chart"
+        }}</mat-icon>
+    </div>
+</h2>
+<mat-dialog-content class="boite">
+    <div class="filtres">
+        <app-choix-compte [compte]="compte$ | async" (compteChange)="changerCompte($event)" />
+        <select matTooltip="Année" [ngModel]="annee$ | async" (ngModelChange)="changerFiltre(annee$, $event)">
+            @for (annee of annees$ | async; track annee) {
+                <option [ngValue]="annee">{{ annee }}</option>
+            }
+        </select>
+        <select matTooltip="Mois" [ngModel]="mois$ | async" (ngModelChange)="changerFiltre(mois$, $event)">
+            <option [ngValue]="null">Tous les mois</option>
+            @for (nom of nomsMois; track $index) {
+                <option [ngValue]="$index + 1">{{ nom }}</option>
+            }
+        </select>
+        <!-- Débit / crédit : pour le tableau comme pour le camembert. -->
+        <select matTooltip="Débit ou crédit" [ngModel]="debit$ | async" (ngModelChange)="changerFiltre(debit$, $event)">
+            <option [ngValue]="true">Débit</option>
+            <option [ngValue]="false">Crédit</option>
+        </select>
+    </div>
+    <!-- Catégories enlevées : un clic sur l'une la remet, « Tout remettre » les remet toutes. -->
+    @let masquees = (masquees$ | async) ?? [];
+    @if (masquees.length) {
+        <div class="masquees">
+            <span>Catégories enlevées :</span>
+            @for (masquee of masquees; track masquee) {
+                <span matTooltip="Remettre la catégorie" class="pastille-masquee" role="button" tabindex="0" (click)="reafficher(masquee)" (keydown.enter)="reafficher(masquee)">
+                    {{ masquee }} <mat-icon>undo</mat-icon>
+                </span>
+            }
+            <span class="retour" role="button" tabindex="0" (click)="reafficher()" (keydown.enter)="reafficher()">Tout remettre</span>
+        </div>
+    }
+    @if (!camembert) {
+        @let tri = tri$ | async;
+        <table>
+            <tr>
+                <!-- Titres cliquables : tri sur la colonne, re-clic pour inverser. -->
+                <th class="triable" (click)="trierPar('categorie')" [attr.aria-sort]="tri?.colonne === 'categorie' ? (tri?.croissant ? 'ascending' : 'descending') : null">
+                    Catégorie {{ tri?.colonne === "categorie" ? (tri?.croissant ? "▲" : "▼") : "" }}
+                </th>
+                <th class="triable montant" (click)="trierPar('total')" [attr.aria-sort]="tri?.colonne === 'total' ? (tri?.croissant ? 'ascending' : 'descending') : null">
+                    Montant {{ tri?.colonne === "total" ? (tri?.croissant ? "▲" : "▼") : "" }}
+                </th>
+                <th></th>
+            </tr>
+            @for (ligne of lignes$ | async; track ligne.categorie) {
+                <tr>
+                    <td>{{ ligne.categorie }}</td>
+                    <td class="montant">{{ ligne.total | currency: "EUR" }}</td>
+                    <td class="icone">
+                        <mat-icon
+                            matTooltip="Enlever la catégorie"
+                            class="enlever"
+                            role="button"
+                            tabindex="0"
+                            (click)="masquer($event, ligne.categorie)"
+                            (keydown.enter)="masquer($event, ligne.categorie)"
+                            >close</mat-icon
+                        >
+                    </td>
+                </tr>
+            } @empty {
+                <tr>
+                    <td colspan="3">Aucune opération</td>
+                </tr>
+            }
+        </table>
+    } @else {
+        @let parts = (parts$ | async) ?? [];
+        @let categorieOuverte = categorieOuverte$ | async;
+        <!-- Catégorie ouverte : retour aux catégories. Regroupement ouvert : retour aux petites parts regroupées. -->
+        <div class="liens">
+            @if (categorieOuverte !== null) {
+                <div class="retour" role="button" tabindex="0" (click)="fermerCategorie()" (keydown.enter)="fermerCategorie()"><mat-icon>arrow_back</mat-icon> Toutes les catégories</div>
+                <strong>{{ categorieOuverte }}</strong>
+            }
+            @if (toutAfficher$ | async) {
+                <div class="retour" role="button" tabindex="0" (click)="regrouper()" (keydown.enter)="regrouper()">
+                    <mat-icon>compress</mat-icon> Regrouper {{ categorieOuverte === null ? "les petites catégories" : "les petits libellés" }}
+                </div>
+            }
+        </div>
+        @if (parts.length) {
+            <div class="camembert">
+                <svg
+                    viewBox="0 0 200 200"
+                    role="img"
+                    [attr.aria-label]="((debit$ | async) ? 'Débits par ' : 'Crédits par ') + (categorieOuverte === null ? 'catégorie' : 'libellé de ' + categorieOuverte)">
+                    @for (part of parts; track part.nom) {
+                        <path
+                            [attr.d]="part.chemin"
+                            [attr.fill]="part.couleur"
+                            [class.estompee]="survol !== null && survol !== part.nom"
+                            [class.ouvrable]="part.regroupement || categorieOuverte === null"
+                            (click)="ouvrir(part)"
+                            (mouseenter)="survol = part.nom"
+                            (mouseleave)="survol = null">
+                            <title>
+                                {{ part.nom }} : {{ part.montant | currency: "EUR" }} ({{ part.pourcentage | number: "1.0-1" }} %){{
+                                    part.regroupement ? " - cliquer pour tout afficher" : categorieOuverte === null ? " - cliquer pour voir les libellés" : ""
+                                }}
+                            </title>
+                        </path>
+                    }
+                </svg>
+                <!-- Légende : couleur, catégorie, montant et part du total. -->
+                <!-- Légende dans une zone avec défilement : elle peut être longue quand tout est affiché. -->
+                <div class="legende">
+                    <table>
+                        @for (part of parts; track part.nom) {
+                            <tr
+                                [matTooltip]="part.regroupement ? 'Tout afficher' : categorieOuverte === null ? 'Voir les libellés' : ''"
+                                [class.survolee]="survol === part.nom"
+                                [class.ouvrable]="part.regroupement || categorieOuverte === null"
+                                (click)="ouvrir(part)"
+                                (mouseenter)="survol = part.nom"
+                                (mouseleave)="survol = null">
+                                <td>
+                                    <span class="pastille" [style.background]="part.couleur"></span>{{ part.nom }}
+                                    @if (part.regroupement) {
+                                        <mat-icon class="ouvrir">chevron_right</mat-icon>
+                                    }
+                                </td>
+                                <td class="montant">{{ part.montant | currency: "EUR" }}</td>
+                                <td class="montant">{{ part.pourcentage | number: "1.0-1" }} %</td>
+                                <!-- Enlever : catégories seulement (pas le regroupement, pas les libellés). -->
+                                <td class="icone">
+                                    @if (categorieOuverte === null && !part.regroupement) {
+                                        <mat-icon
+                                            matTooltip="Enlever la catégorie"
+                                            class="enlever"
+                                            role="button"
+                                            tabindex="0"
+                                            (click)="masquer($event, part.nom)"
+                                            (keydown.enter)="masquer($event, part.nom)"
+                                            >close</mat-icon
+                                        >
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        <!-- Total du camembert, toujours visible en bas de la légende. -->
+                        <tr class="somme">
+                            <td>Total</td>
+                            <td class="montant">{{ total(parts) | currency: "EUR" }}</td>
+                            <td class="montant">100 %</td>
+                            <td></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        } @else {
+            <p class="vide">{{ (debit$ | async) ? "Aucun débit" : "Aucun crédit" }}</p>
+        }
+    }
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent toujours visibles. -->
+<mat-dialog-actions class="boite">
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

@@ -1,0 +1,59 @@
+.entete {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+	flex-direction: row;
+    gap: 12px;
+
+    strong {
+        margin-right: auto;
+    }
+}
+mat-icon.plus {
+    margin-right: 15px;
+    font-size: 32px;
+    width: 32px;
+    height: 32px;
+    color: var(--primary);
+    cursor: pointer;
+}
+mat-dialog-actions {
+    flex-direction: column;
+    gap: 10px;
+
+    button {
+        margin: 0;
+    }
+}
+// Spinner centré pendant le chargement.
+.chargement {
+    display: flex;
+    justify-content: center;
+    padding: 30px 0;
+}
+.vide {
+    padding: 12px;
+    border: 1px dashed #b4b4b4;
+    text-align: center;
+    color: #666;
+}
+// Lignes resserrées.
+table {
+    th,
+    td {
+        padding: 3px 8px;
+    }
+    td.icone {
+        width: 32px;
+        padding: 0 2px;
+
+        mat-icon.icone {
+            vertical-align: middle;
+            font-size: 20px;
+            width: 20px;
+            height: 20px;
+            color: var(--primary);
+            cursor: pointer;
+        }
+    }
+}

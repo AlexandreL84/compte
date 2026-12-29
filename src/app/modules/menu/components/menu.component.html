@@ -1,0 +1,89 @@
+<div class="menu">
+    @let modification = operationVarService.modification$ | async;
+    @let table = operationVarService.table$ | async;
+    <div class="sousMenu">
+        <!-- Opérations courantes, libellés de banque, import, pointage des différés, Virement et Ajouter : pas en consultation. -->
+        @if (table && modification) {
+            <button class="raccourci" matTooltip="Opérations courantes" (click)="operationActionsService.courantes()">
+                <mat-icon>playlist_add</mat-icon>
+            </button>
+            <button class="raccourci" matTooltip="Libellés de banque" (click)="operationActionsService.correspondances()">
+                <mat-icon>find_replace</mat-icon>
+            </button>
+            <!-- Pas sur téléphone. -->
+            <button class="raccourci pas-mobile" matTooltip="Importer des opérations (copier-coller du relevé)" (click)="operationActionsService.importer()">
+                <mat-icon>content_paste</mat-icon>
+            </button>
+            <!-- Seulement s'il y a des différés sur le compte. -->
+            @if ((operationVarService.differes$ | async)?.length) {
+                <button class="raccourci" matTooltip="Pointer tous les différés" (click)="operationActionsService.pointerDifferes()">
+                    <mat-icon>done_all</mat-icon>
+                </button>
+            }
+            <button class="raccourci" matTooltip="Virement" (click)="operationActionsService.virement()">
+                <mat-icon>sync_alt</mat-icon>
+            </button>
+            <!-- Icône absente de la police Material Icons : SVG enregistré dans le composant. -->
+            <button class="raccourci" matTooltip="Ajouter une opération" (click)="operationActionsService.ajout()">
+                <mat-icon svgIcon="contextual_token_add" />
+            </button>
+        }
+        <!-- Page des emprunts : retour au premier compte favori (sinon le compte par défaut), puis ajout d'un emprunt. -->
+        @if (!redirection) {
+            @let retour = operationActionsService.compteDeRetour(operationVarService.comptes$ | async);
+            @if (retour) {
+                <button class="raccourci" [matTooltip]="'Retour au compte ' + retour.libelle + ' (' + retour.groupe + ')'" (click)="choisir(retour.id_table)">
+                    <mat-icon>arrow_back</mat-icon>
+                </button>
+            }
+            @if (modification) {
+                <button class="raccourci" matTooltip="Ajouter un emprunt" (click)="empruntActionsService.ajout()">
+                    <mat-icon>add</mat-icon>
+                </button>
+            }
+        }
+        <!-- Un seul bloc : les icônes s'alignent sur les mêmes lignes ; le choix du compte et la suite partent à droite. -->
+        <app-choix-compte [compte]="table" (compteChange)="choisir($event)" />
+        <!-- Téléphone seulement : solde du compte ouvert, à droite du choix du compte. -->
+        @if (table) {
+            @let soldesCompte = operationVarService.soldesCompte$ | async;
+            @if (soldesCompte) {
+                <strong class="solde-global" [class.solde-negatif]="soldesCompte.solde < 0" matTooltip="Solde">{{ soldesCompte.solde | currency: "EUR" }}</strong>
+            }
+        }
+        <!-- Bilan et Solde : pas sur la page des emprunts. -->
+        @if (redirection) {
+            <!-- droite : sur téléphone, début des icônes calées à droite. -->
+            <button class="raccourci droite" matTooltip="Bilan par catégorie" (click)="operationActionsService.bilanParCategorie()">
+                <mat-icon>trending_up</mat-icon>
+            </button>
+            <button class="raccourci" matTooltip="Solde" (click)="operationActionsService.solde()">
+                <mat-icon>bar_chart</mat-icon>
+            </button>
+        }
+        <!-- Pas sur la page des emprunts elle-même. -->
+        @if (redirection && modification) {
+            <button class="raccourci" matTooltip="Emprunts" (click)="emprunts()">
+                <mat-icon>real_estate_agent</mat-icon>
+            </button>
+        }
+        <!-- Favori du compte ouvert : étoile jaune si favori, un clic ajoute ou retire (comme dans la liste des comptes). -->
+        @for (compte of operationVarService.comptes$ | async; track compte.id_table) {
+            @if (compte.id_table === table) {
+                <button
+                    class="raccourci favori"
+                    [class.actif]="compte.favori"
+                    [matTooltip]="compte.favori ? 'Retirer ce compte des favoris' : 'Définir ce compte en favoris'"
+                    (click)="operationActionsService.basculerFavori()">
+                    <mat-icon>{{ compte.favori ? "star" : "star_border" }}</mat-icon>
+                </button>
+                <!-- Compte « Test » seulement : suppression de toutes ses opérations (après confirmation). -->
+                @if (modification && compte.libelle.trim().toLowerCase() === "test") {
+                    <button class="raccourci" matTooltip="Supprimer toutes les opérations du compte" (click)="operationActionsService.viderCompte(compte)">
+                        <mat-icon>delete</mat-icon>
+                    </button>
+                }
+            }
+        }
+    </div>
+</div>

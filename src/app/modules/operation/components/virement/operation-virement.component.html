@@ -1,0 +1,45 @@
+<h2 mat-dialog-title>{{ data.ajout ? "Virement" : "Modifier le virement" }}</h2>
+<mat-dialog-content class="boite">
+    <form id="formulaire-virement" #formulaire="ngForm" (ngSubmit)="valider()">
+        <div class="form-input">
+            <label for="sens">Sens</label>
+            <select id="sens" name="sens" [(ngModel)]="sens">
+                <option value="debit">Débit : de ce compte vers un autre</option>
+                <option value="credit">Crédit : d’un autre compte vers celui-ci</option>
+            </select>
+        </div>
+        <div class="form-input">
+            <label for="autre">Autre compte</label>
+            <select id="autre" name="autre" [(ngModel)]="autre" required>
+                <option value="" disabled>-- Autre compte --</option>
+                @for (choix of choixComptes$ | async; track choix.groupe) {
+                    <optgroup [label]="choix.groupe">
+                        @for (compteParBanque of choix.banques; track compteParBanque.banque) {
+                            <option disabled>{{ compteParBanque.banque }}</option>
+                            @for (compte of compteParBanque.comptes; track compte.id_table) {
+                                <option [value]="compte.id_table">&nbsp;&nbsp;&nbsp;{{ compte.libelle }}</option>
+                            }
+                        }
+                    </optgroup>
+                }
+            </select>
+        </div>
+        <div class="form-input">
+            <label for="date">Date</label>
+            <input id="date" name="date" type="date" [(ngModel)]="operation.date" required />
+        </div>
+        <div class="form-input">
+            <label for="montant">Montant</label>
+            <input id="montant" name="montant" type="number" min="0.01" step="0.01" [(ngModel)]="operation.debit" />
+        </div>
+        @if (formulaire.submitted && !operation.debit) {
+            <span class="negatif">Saisir un montant</span>
+        }
+    </form>
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent toujours visibles. -->
+<mat-dialog-actions class="boite">
+    <!-- Relié au formulaire par son id : valide le formulaire hors de la balise form. -->
+    <button type="submit" form="formulaire-virement" [disabled]="formulaire.invalid">{{ data.ajout ? "Virer" : "Enregistrer" }}</button>
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

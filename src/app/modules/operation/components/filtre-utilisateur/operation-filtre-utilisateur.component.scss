@@ -1,0 +1,11 @@
+// Choix possibles en contour bleu ; le filtre en cours en fond bleu.
+mat-dialog-content button {
+    background: transparent;
+    color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+
+    &.actif {
+        background: var(--primary);
+        color: white;
+    }
+}

@@ -1,0 +1,53 @@
+<!-- Ajout d'une ligne : icône à droite du titre, comme dans les opérations courantes. -->
+<div class="entete">
+    <h2 mat-dialog-title>Libellés de banque</h2>
+    @if (lignes) {
+        <mat-icon matTooltip="Ajouter une ligne" class="plus" role="button" tabindex="0" (click)="ajouterLigne()" (keydown.enter)="ajouterLigne()">add_circle</mat-icon>
+    }
+</div>
+<mat-dialog-content class="boite">
+    <p class="aide">À l'ajout d'une opération, un libellé qui contient un libellé de banque est remplacé par le libellé et la catégorie de la ligne.</p>
+    @if (lignes) {
+        @let suggestions = suggestions$ | async;
+        <table>
+            <tr>
+                <th>Libellé banque</th>
+                <th>Libellé</th>
+                <th>Catégorie</th>
+                <th></th>
+            </tr>
+            @for (ligne of lignes; track $index) {
+                <tr>
+                    <td><input matInput [(ngModel)]="ligne.libelle_banque" [ngModelOptions]="{standalone: true}" matTooltip="Ex. PRLV ORANGE SA" /></td>
+                    <td>
+                        <input matInput [(ngModel)]="ligne.libelle" [ngModelOptions]="{standalone: true}" [matAutocomplete]="autoLibelle" />
+                        <mat-autocomplete #autoLibelle="matAutocomplete">
+                            @for (libelle of filtrerValeurs(suggestions?.libelles ?? [], ligne.libelle); track libelle) {
+                                <mat-option [value]="libelle">{{ libelle }}</mat-option>
+                            }
+                        </mat-autocomplete>
+                    </td>
+                    <td>
+                        <input matInput [(ngModel)]="ligne.categorie" [ngModelOptions]="{standalone: true}" [matAutocomplete]="autoCategorie" />
+                        <mat-autocomplete #autoCategorie="matAutocomplete">
+                            @for (categorie of filtrerValeurs(suggestions?.categories ?? [], ligne.categorie); track categorie) {
+                                <mat-option [value]="categorie">{{ categorie }}</mat-option>
+                            }
+                        </mat-autocomplete>
+                    </td>
+                    <td class="icone">
+                        <mat-icon class="supprimer" role="button" tabindex="0" matTooltip="Supprimer la ligne" (click)="supprimerLigne($index)" (keydown.enter)="supprimerLigne($index)"
+                            >delete</mat-icon
+                        >
+                    </td>
+                </tr>
+            }
+        </table>
+    }
+    <span class="negatif">{{ erreur }}</span>
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent visibles. -->
+<mat-dialog-actions class="boite">
+    <button type="button" [disabled]="!lignes || enCours" (click)="enregistrer()">Enregistrer</button>
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

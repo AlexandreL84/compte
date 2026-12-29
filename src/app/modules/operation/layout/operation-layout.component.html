@@ -1,0 +1,15 @@
+<app-menu />
+<!-- Le spinner ne couvre que la zone des opérations : l'entête et le menu restent utilisables. -->
+<div class="zone">
+    @if (operationVarService.load$ | async) {
+        <div class="chargement">
+            <mat-spinner diameter="48" />
+        </div>
+    }
+    @if (operationVarService.table$ | async) {
+        <div class="contenu">
+            <app-operation-total />
+            <app-operation-resultat-table />
+        </div>
+    }
+</div>

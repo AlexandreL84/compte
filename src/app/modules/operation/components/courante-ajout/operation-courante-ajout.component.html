@@ -1,0 +1,75 @@
+<h2 mat-dialog-title>{{ data.ajout ? "Nouvelle opération courante" : "Modifier l'opération courante" }}</h2>
+<mat-dialog-content class="boite">
+    <form id="formulaire-courante" #formulaire="ngForm" (ngSubmit)="valider()">
+        <div class="form-input">
+            <label for="type">Type</label>
+            <select id="type" name="type" [(ngModel)]="type">
+                <option value="debit">Débit</option>
+                <option value="credit">Crédit</option>
+                <option value="virement">Virement depuis ce compte</option>
+            </select>
+        </div>
+        @if (type === "virement") {
+            <div class="form-input">
+                <label for="destination">Vers</label>
+                <select id="destination" name="destination" [(ngModel)]="operationCourante.compte_destination_id" required>
+                    <option [ngValue]="null" disabled>-- Compte destinataire --</option>
+                    @for (compteParGroupe of comptesParGroupe$ | async; track compteParGroupe.groupe) {
+                        <optgroup [label]="compteParGroupe.groupe">
+                            @for (compteParBanque of compteParGroupe.banques; track compteParBanque.banque) {
+                                <option disabled>{{ compteParBanque.banque }}</option>
+                                @for (compte of compteParBanque.comptes; track compte.id_table) {
+                                    <option [ngValue]="compte.id_table">&nbsp;&nbsp;&nbsp;{{ compte.libelle }}</option>
+                                }
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </div>
+        }
+        <div class="form-input">
+            <label for="jour">Jour du mois</label>
+            <input matInput id="jour" name="jour" type="number" min="1" max="31" [(ngModel)]="operationCourante.jour" required />
+        </div>
+        <!-- Libellé puis catégorie, avec les mêmes suggestions que l'ajout d'une opération.
+             Virement sans libellé : « Virement vers / depuis … » est mis automatiquement. -->
+        <div class="form-input">
+            <label for="libelle">Libellé</label>
+            <input
+                matInput
+                id="libelle"
+                name="libelle"
+                [(ngModel)]="operationCourante.libelle"
+                [matAutocomplete]="autoLibelle"
+                [matTooltip]="type === 'virement' ? 'Vide : libellé automatique' : ''"
+                [required]="type !== 'virement'" />
+            <mat-autocomplete #autoLibelle="matAutocomplete">
+                @for (libelle of filtrerValeurs((operationVarService.suggestions$ | async)?.libelles ?? [], operationCourante.libelle ?? ""); track libelle) {
+                    <mat-option [value]="libelle">{{ libelle }}</mat-option>
+                }
+            </mat-autocomplete>
+        </div>
+        @if (type !== "virement") {
+            <div class="form-input">
+                <label for="categorie">Catégorie</label>
+                <input matInput id="categorie" name="categorie" [(ngModel)]="operationCourante.categorie" [matAutocomplete]="autoCategorie" />
+                <mat-autocomplete #autoCategorie="matAutocomplete">
+                    @for (categorie of filtrerValeurs((operationVarService.suggestions$ | async)?.categories ?? [], operationCourante.categorie ?? ""); track categorie) {
+                        <mat-option [value]="categorie">{{ categorie }}</mat-option>
+                    }
+                </mat-autocomplete>
+            </div>
+        }
+        <div class="form-input">
+            <label for="montant">Montant</label>
+            <input matInput id="montant" name="montant" type="number" min="0.01" step="0.01" [(ngModel)]="montant" required />
+        </div>
+        <span class="negatif">{{ erreur }}</span>
+    </form>
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent toujours visibles. -->
+<mat-dialog-actions class="boite">
+    <!-- Relié au formulaire par son id : valide le formulaire hors de la balise form. -->
+    <button type="submit" form="formulaire-courante" [disabled]="formulaire.invalid">{{ data.ajout ? "Créer" : "Enregistrer" }}</button>
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

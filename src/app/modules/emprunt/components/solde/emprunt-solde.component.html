@@ -1,0 +1,38 @@
+@if (soldes$ | async; as soldes) {
+    @let filtre = empruntVarService.filtre$ | async;
+    <table>
+        <tr>
+            <th rowspan="2">Emprunt</th>
+            @for (colonne of colonnes; track colonne.code) {
+                <th colspan="2">{{ colonne.titre }}</th>
+            }
+            <th rowspan="2">Restant dû</th>
+        </tr>
+        <tr>
+            @for (colonne of colonnes; track colonne.code) {
+                <th>Payé</th>
+                <th>Total</th>
+            }
+        </tr>
+        @for (solde of soldes; track solde.libelle + solde.global) {
+            <!-- Clic : détail des échéances limité à cet emprunt. -->
+            <tr [class.ligne-total]="solde.global" [class.choisie]="estFiltre(solde, filtre)" matTooltip="Voir les échéances" (click)="filtrer(solde)">
+                <td>{{ solde.libelle }}</td>
+                @for (colonne of colonnes; track colonne.code) {
+                    <!-- Comme l'ancienne page : rien n'est affiché quand le total de la colonne est nul. -->
+                    <td>
+                        @if (solde.total[colonne.code]) {
+                            {{ colonne.prix ? (solde.paye[colonne.code] | currency: "EUR") : solde.paye[colonne.code] }}
+                        }
+                    </td>
+                    <td>
+                        @if (solde.total[colonne.code]) {
+                            {{ colonne.prix ? (solde.total[colonne.code] | currency: "EUR") : solde.total[colonne.code] }}
+                        }
+                    </td>
+                }
+                <td>{{ solde.restantDu | currency: "EUR" }}</td>
+            </tr>
+        }
+    </table>
+}

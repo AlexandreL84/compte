@@ -1,0 +1,12 @@
+<h2 mat-dialog-title>{{ data.titre }}</h2>
+<mat-dialog-content class="boite">
+    <!-- Filtre en cours en fond bleu, les autres en contour. -->
+    <button type="button" [class.actif]="data.choisi === null" (click)="dialogRef.close(null)">Tous</button>
+    @for (utilisateur of data.utilisateurs; track utilisateur.user_id) {
+        <button type="button" [class.actif]="data.choisi === utilisateur.user_id" (click)="dialogRef.close(utilisateur.user_id)">{{ utilisateur.nom }}</button>
+    }
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : le bouton reste toujours visible. -->
+<mat-dialog-actions class="boite">
+    <button type="button" (click)="dialogRef.close()">Annuler</button>
+</mat-dialog-actions>

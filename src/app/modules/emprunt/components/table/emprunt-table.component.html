@@ -1,0 +1,96 @@
+@if (resultat$ | async; as resultat) {
+    @let comptes = (operationVarService.comptes$ | async) ?? [];
+    <!-- Pointer / Modifier / Supprimer : pas en consultation (Ajouter est dans le menu). -->
+    @let modification = operationVarService.modification$ | async;
+    @let filtre = empruntVarService.filtre$ | async;
+    <div class="actions">
+        @if (filtre) {
+            <span class="filtre">{{ filtre.libelle ?? filtre.banque + " (tous les emprunts)" }}</span>
+        }
+        <select matTooltip="Année" [ngModel]="annee$ | async" (ngModelChange)="choisirAnnee($event)">
+            <option [ngValue]="null">Toutes les années</option>
+            @for (annee of annees$ | async; track annee) {
+                <option [ngValue]="annee">{{ annee }}</option>
+            }
+        </select>
+        <button class="raccourci" matTooltip="Réinitialiser (année en cours, tous les emprunts)" (click)="reinitialiser()">
+            <mat-icon>refresh</mat-icon>
+        </button>
+    </div>
+    <table>
+        <tr>
+            <th>Date</th>
+            <th>Compte</th>
+            <th>Libellé</th>
+            <th>Catégorie</th>
+            <th>Crédit</th>
+            <th>Amortissement</th>
+            <th>Intérêts</th>
+            <th>Assurances</th>
+            <th>Vérifié</th>
+            <th></th>
+            <th></th>
+        </tr>
+        @for (emprunt of resultat.emprunts; track emprunt.id) {
+            <tr>
+                <td>{{ emprunt.date | date: "dd/MM/yyyy" }}</td>
+                <td>{{ nomCompte(comptes, emprunt.compte_id) }}</td>
+                <td>{{ emprunt.libelle }}</td>
+                <td>{{ emprunt.categorie }}</td>
+                <td>{{ emprunt.credit | currency: "EUR" }}</td>
+                <td>{{ emprunt.amortissement | currency: "EUR" }}</td>
+                <td>{{ emprunt.interet | currency: "EUR" }}</td>
+                <td>{{ emprunt.assurances | currency: "EUR" }}</td>
+                <td>
+                    <!-- Infobulle sur un span : un bouton désactivé ne reçoit pas le survol. -->
+                    <span [matTooltip]="!emprunt.operation_id ? 'Ligne absente du compte : l\'ajouter depuis les opérations courantes' : emprunt.verif ? 'Dépointer' : 'Pointer'">
+                        <!-- Comme la colonne Pointée des comptes : rond plein si vérifiée, contour sinon. -->
+                        <button class="pointe" (click)="empruntActionsService.verifier(emprunt)" [disabled]="!emprunt.operation_id || !modification">
+                            <mat-icon>{{ emprunt.verif ? "check_circle" : "check_circle_outline" }}</mat-icon>
+                        </button>
+                    </span>
+                </td>
+                <td class="icone">
+                    @if (modification) {
+                        <mat-icon
+                            matTooltip="Modifier"
+                            class="icone"
+                            role="button"
+                            tabindex="0"
+                            (click)="empruntActionsService.modifier(emprunt)"
+                            (keydown.enter)="empruntActionsService.modifier(emprunt)"
+                            >edit</mat-icon
+                        >
+                    }
+                </td>
+                <td class="icone">
+                    @if (modification) {
+                        <mat-icon
+                            matTooltip="Supprimer"
+                            class="icone"
+                            role="button"
+                            tabindex="0"
+                            (click)="empruntActionsService.supprimer(emprunt)"
+                            (keydown.enter)="empruntActionsService.supprimer(emprunt)"
+                            >delete</mat-icon
+                        >
+                    }
+                </td>
+            </tr>
+        }
+        <!-- Totaux de toutes les échéances affichées par le filtre (toutes pages). -->
+        <tr class="ligne-total">
+            <td colspan="4">{{ resultat.nombre }} {{ resultat.nombre > 1 ? "échéances" : "échéance" }}</td>
+            <td>{{ resultat.totaux.echeance | currency: "EUR" }}</td>
+            <td>{{ resultat.totaux.amortissement | currency: "EUR" }}</td>
+            <td>{{ resultat.totaux.interet | currency: "EUR" }}</td>
+            <td>{{ resultat.totaux.assurances | currency: "EUR" }}</td>
+            <td colspan="3"></td>
+        </tr>
+    </table>
+    <div class="pagination">
+        <button (click)="page$.next(resultat.page - 1)" [disabled]="resultat.page === 0">Précédent</button>
+        <span>Page {{ resultat.page + 1 }} / {{ resultat.nombrePages }}</span>
+        <button (click)="page$.next(resultat.page + 1)" [disabled]="resultat.page + 1 >= resultat.nombrePages">Suivant</button>
+    </div>
+}

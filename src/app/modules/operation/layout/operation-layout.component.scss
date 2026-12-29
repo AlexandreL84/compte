@@ -1,0 +1,15 @@
+.zone {
+    position: relative;
+    min-height: 200px;
+
+    .chargement {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding-top: 80px;
+        background: #fff8;
+    }
+}

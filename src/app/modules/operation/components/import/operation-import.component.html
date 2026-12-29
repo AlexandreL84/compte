@@ -1,0 +1,116 @@
+<h2 mat-dialog-title>
+    <div class="titre">
+        <span>Importer des opérations</span>
+        @if (lignes?.length) {
+            <span>{{ lignes!.length }} opération{{ lignes!.length > 1 ? "s" : "" }} · {{ total(lignes!) | currency: "EUR" }}</span>
+        }
+    </div>
+</h2>
+<mat-dialog-content class="boite">
+    @if (!lignes) {
+        <!-- 1. Texte copié depuis le site de la banque. -->
+        <div class="form-input">
+            <label for="texte">Relevé copié</label>
+            <textarea matInput id="texte" rows="12" [(ngModel)]="texte" matTooltip="Coller les opérations copiées depuis le site de la banque (dates, « Libellé : … », montants)"></textarea>
+        </div>
+    } @else {
+        <!-- 2. État commun, puis lignes modifiables. -->
+        @let utilisateurs = (operationVarService.utilisateurs$ | async) ?? [];
+        <!-- État commun (facultatif) ; pour un différé, choix de l'utilisateur s'il y en a plusieurs. -->
+        <div class="form-input">
+            <label for="etat">État des opérations</label>
+            <select id="etat" class="taille-contenu" [(ngModel)]="etat">
+                <option [ngValue]="null">-- Aucun --</option>
+                <option value="pointee">Pointées</option>
+                <option value="differe">Différé</option>
+                <option value="suivant">Différé mois suivant</option>
+            </select>
+            @if ((etat === "differe" || etat === "suivant") && utilisateurs.length > 1) {
+                <label for="utilisateur">Utilisateur</label>
+                <select id="utilisateur" class="taille-contenu" [(ngModel)]="utilisateurEtat">
+                    @for (utilisateur of utilisateurs; track utilisateur.user_id) {
+                        <option [ngValue]="utilisateur.user_id">{{ utilisateur.nom }}</option>
+                    }
+                </select>
+            }
+        </div>
+        @let suggestions = suggestions$ | async;
+        <table>
+            <tr>
+                <th>Date</th>
+                <th>Libellé origine</th>
+                <th matTooltip="Rempli : enregistré dans les libellés de banque avec ce libellé et cette catégorie">Correspondance</th>
+                <th>Libellé *</th>
+                <th>Catégorie *</th>
+                <th class="montant">Débit</th>
+                <th class="montant">Crédit</th>
+                <th></th>
+            </tr>
+            @for (ligne of lignes; track $index) {
+                <!-- Ligne sans débit ni crédit : signalée après une tentative d'import. -->
+                <tr [class.incomplete]="verifie && !(ligne.debit || ligne.credit)">
+                    <td class="date">{{ ligne.date | date: "dd/MM/yyyy" }}</td>
+                    <td class="origine">{{ ligne.libelle_banque }}</td>
+                    <!-- Libellé de banque déjà en base : affiché, sans saisie. Sinon, rempli : ajouté aux libellés de banque. -->
+                    <td>
+                        @if (ligne.correspondanceExistante) {
+                            <span class="existante" matTooltip="Libellé de banque déjà enregistré">{{ ligne.correspondanceExistante }}</span>
+                        } @else {
+                            <input
+                                matInput
+                                [(ngModel)]="ligne.libelle_correspondance"
+                                [ngModelOptions]="{standalone: true}"
+                                [matTooltip]="'Partie du libellé d\'origine à reconnaître, ex. ' + libelleSansPrefixe(ligne.libelle_banque)" />
+                        }
+                    </td>
+                    <td>
+                        <input
+                            matInput
+                            required
+                            [class.manquant]="verifie && !ligne.libelle.trim()"
+                            [(ngModel)]="ligne.libelle"
+                            [ngModelOptions]="{standalone: true}"
+                            [matAutocomplete]="autoLibelle" />
+                        <mat-autocomplete #autoLibelle="matAutocomplete">
+                            @for (libelle of suggestionsPour(suggestions?.libelles, ligne.libelle, ligne.libelle_propose); track libelle) {
+                                <mat-option [value]="libelle">{{ libelle }}</mat-option>
+                            }
+                        </mat-autocomplete>
+                    </td>
+                    <td>
+                        <input
+                            matInput
+                            required
+                            [class.manquant]="verifie && !ligne.categorie.trim()"
+                            [(ngModel)]="ligne.categorie"
+                            [ngModelOptions]="{standalone: true}"
+                            [matAutocomplete]="autoCategorie" />
+                        <mat-autocomplete #autoCategorie="matAutocomplete">
+                            @for (categorie of suggestionsPour(suggestions?.categories, ligne.categorie, ligne.categorie_proposee); track categorie) {
+                                <mat-option [value]="categorie">{{ categorie }}</mat-option>
+                            }
+                        </mat-autocomplete>
+                    </td>
+                    <td class="montant">{{ ligne.debit ? (ligne.debit | currency: "EUR") : "" }}</td>
+                    <td class="montant">{{ ligne.credit ? (ligne.credit | currency: "EUR") : "" }}</td>
+                    <td class="icone">
+                        <mat-icon class="supprimer" role="button" tabindex="0" matTooltip="Retirer la ligne" (click)="supprimerLigne($index)" (keydown.enter)="supprimerLigne($index)">delete</mat-icon>
+                    </td>
+                </tr>
+            }
+        </table>
+    }
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent visibles. -->
+<mat-dialog-actions class="boite">
+    <!-- Message d'erreur près des boutons : visible même si la liste défile. -->
+    @if (erreur) {
+        <span class="negatif">{{ erreur }}</span>
+    }
+    @if (!lignes) {
+        <button type="button" [disabled]="!texte.trim()" (click)="analyser()">Analyser</button>
+    } @else {
+        <button type="button" [disabled]="!lignes.length || enCours" (click)="importer()">Importer {{ lignes.length > 1 ? "les " + lignes.length + " opérations" : "l'opération" }}</button>
+    }
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

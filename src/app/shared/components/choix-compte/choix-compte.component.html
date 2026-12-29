@@ -1,0 +1,51 @@
+<!-- Choix du compte, groupé par groupe puis banque (menu, bilan). -->
+<!-- mat-select plutôt qu'un select : la liste reste ouverte au clic sur le groupe des anciens comptes. -->
+@let comptes = (operationVarService.comptes$ | async) ?? [];
+<mat-select class="choix-compte" panelClass="liste-comptes" placeholder="-- Choisir un compte --" [ngModel]="compte" (ngModelChange)="compteChange.emit($event)">
+    <!-- Compte choisi : son libellé seul (sans l'étoile des favoris). -->
+    <mat-select-trigger>{{ libelle(comptes, compte) }}</mat-select-trigger>
+    <!-- Favoris en tête : libellé précisé par le groupe. Ils restent aussi dans leur groupe. -->
+    @let favoris = favoris$ | async;
+    @if (favoris?.length) {
+        <mat-optgroup class="favoris" label="★ Favoris">
+            @for (favori of favoris; track favori.id_table) {
+                <mat-option [value]="favori.id_table">
+                    {{ favori.libelle }} ({{ favori.groupe }})
+                    <mat-icon matTooltip="Retirer des favoris" class="favori actif" (click)="basculerFavori($event, favori)">star</mat-icon>
+                </mat-option>
+            }
+        </mat-optgroup>
+    }
+    @for (compteParGroupe of comptesParGroupe$ | async; track compteParGroupe.groupe) {
+        @let ancien = compteParGroupe.groupe === groupeAncienCompte;
+        <!-- Anciens comptes masqués par défaut : un clic sur leur groupe les affiche ou les masque.
+             Toujours affichés si le compte ouvert en fait partie. -->
+        @if (ancien && !contientCompte(compteParGroupe, compte)) {
+            <div class="bascule" (click)="afficherAnciens = !afficherAnciens">{{ afficherAnciens ? "▾" : "▸" }} {{ compteParGroupe.groupe }}</div>
+        }
+        @if (!ancien || afficherAnciens || contientCompte(compteParGroupe, compte)) {
+            <!-- Anciens comptes dépliés : le titre du groupe est déjà sur la ligne ▾. -->
+            <mat-optgroup [label]="compteParGroupe.groupe" [class.sans-titre]="ancien && !contientCompte(compteParGroupe, compte)">
+                <!-- ng-container : contenu projeté dans le groupe, et non dans son libellé. -->
+                @for (compteParBanque of compteParGroupe.banques; track compteParBanque.banque) {
+                    <ng-container>
+                        <div class="banque">{{ compteParBanque.banque }}</div>
+                        @for (compte of compteParBanque.comptes; track compte.id_table) {
+                            <mat-option [value]="compte.id_table">
+                                {{ compte.libelle }}
+                                <!-- Étoile : ajoute aux favoris ou en retire, sans choisir le compte. -->
+                                <mat-icon
+                                    [matTooltip]="compte.favori ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+                                    class="favori"
+                                    [class.actif]="compte.favori"
+                                    (click)="basculerFavori($event, compte)"
+                                    >{{ compte.favori ? "star" : "star_border" }}</mat-icon
+                                >
+                            </mat-option>
+                        }
+                    </ng-container>
+                }
+            </mat-optgroup>
+        }
+    }
+</mat-select>

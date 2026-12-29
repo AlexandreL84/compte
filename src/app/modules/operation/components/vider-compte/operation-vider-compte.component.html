@@ -1,0 +1,31 @@
+@let nombre = nombre$ | async;
+<h2 mat-dialog-title>Supprimer toutes les opérations</h2>
+<mat-dialog-content class="boite">
+    @if (nombre) {
+        @if (nombre.total) {
+            <p>
+                Supprimer définitivement {{ nombre.total > 1 ? "les " + nombre.total + " opérations" : "l'opération" }} du compte <b>{{ data.libelle }}</b> ?
+            </p>
+            <!-- Un virement supprimé supprime aussi son écriture sur l'autre compte. -->
+            @if (nombre.virements) {
+                <p class="negatif">
+                    Attention : {{ nombre.virements > 1 ? nombre.virements + " virements seront supprimés" : "1 virement sera supprimé" }}, y compris l'écriture correspondante sur l'autre compte.
+                </p>
+            }
+        } @else {
+            <p>
+                Le compte <b>{{ data.libelle }}</b> n'a aucune opération.
+            </p>
+        }
+    }
+    @if (erreur) {
+        <span class="negatif">{{ erreur }}</span>
+    }
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent toujours visibles. -->
+<mat-dialog-actions class="boite">
+    @if (nombre?.total) {
+        <button type="button" [disabled]="enCours" (click)="supprimer()">Supprimer</button>
+    }
+    <button type="button" mat-dialog-close>Annuler</button>
+</mat-dialog-actions>

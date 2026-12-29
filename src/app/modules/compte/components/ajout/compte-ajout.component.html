@@ -1,0 +1,34 @@
+<h2 mat-dialog-title>Nouveau compte</h2>
+<mat-dialog-content class="boite">
+    <form id="formulaire-compte" #formulaire="ngForm" (ngSubmit)="valider()">
+        <div class="form-input">
+            <label for="banque">Banque</label>
+            <select id="banque" name="banque" [(ngModel)]="banque" required>
+                <option [ngValue]="null" disabled>-- Choisir la banque --</option>
+                @for (banqueExistante of banques$ | async; track banqueExistante.id) {
+                    <option [ngValue]="banqueExistante.id">{{ banqueExistante.nom }}</option>
+                }
+            </select>
+        </div>
+        <div class="form-input">
+            <label for="libelle">Libellé</label>
+            <input id="libelle" name="libelle" [(ngModel)]="libelle" matTooltip="Ex. Compte chèque" required />
+        </div>
+        <div class="form-input">
+            <label for="groupe">Groupe</label>
+            <input id="groupe" name="groupe" [(ngModel)]="groupe" matTooltip="Ex. Compte Perso, Compte Commun" [matAutocomplete]="autoGroupe" />
+            <mat-autocomplete #autoGroupe="matAutocomplete">
+                @for (groupeExistant of filtrerValeurs((groupes$ | async) ?? [], groupe); track groupeExistant) {
+                    <mat-option [value]="groupeExistant">{{ groupeExistant }}</mat-option>
+                }
+            </mat-autocomplete>
+        </div>
+        <span class="negatif">{{ erreur }}</span>
+    </form>
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : les boutons restent toujours visibles. -->
+<mat-dialog-actions class="boite">
+    <!-- Relié au formulaire par son id : valide le formulaire hors de la balise form. -->
+    <button type="submit" form="formulaire-compte" [disabled]="formulaire.invalid">Créer</button>
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

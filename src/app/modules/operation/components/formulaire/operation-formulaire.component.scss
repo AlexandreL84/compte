@@ -1,0 +1,38 @@
+// Titre à gauche, raccourcis d'ajout à droite.
+.entete {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+
+    .raccourcis {
+        display: flex;
+        gap: 10px;
+        margin-right: 24px;
+    }
+
+    button.raccourci {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 8px;
+    }
+}
+
+// Téléphone : pas de commentaire, pour que la fenêtre tienne sans défilement.
+@media (max-width: 600px) {
+    .form-input.commentaire {
+        display: none;
+    }
+    // Titre plus petit : les deux raccourcis tiennent à côté.
+    .entete {
+        h2 {
+            padding-right: 0;
+            font-size: 20px;
+        }
+        .raccourcis {
+            gap: 6px;
+            margin-right: 16px;
+        }
+    }
+}
