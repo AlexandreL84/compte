@@ -40,6 +40,18 @@
                 <mat-icon svgIcon="clock_loader_60" />
             </button>
         }
+        <!-- À traiter : ni pointées, ni en différé, ni en différé mois suivant. Seulement si le compte en a
+             (ou si le filtre est actif, pour pouvoir le retirer). -->
+        @let aTraiter = aTraiter$ | async;
+        @if ((avecATraiter$ | async) || aTraiter) {
+            <button
+                class="filtre-icone"
+                [class.inactif]="!aTraiter"
+                [matTooltip]="aTraiter ? 'À traiter (ni pointées ni en différé) : oui' : 'À traiter (ni pointées ni en différé) : toutes'"
+                (click)="basculerATraiter()">
+                <mat-icon>pending_actions</mat-icon>
+            </button>
+        }
         <label class="filtre">
             <mat-icon>search</mat-icon>
             <input type="search" [ngModel]="filtre$ | async" (ngModelChange)="filtrer($event)" matTooltip="Filtrer (libellé, catégorie, commentaire, montant)" />

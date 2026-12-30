@@ -66,6 +66,12 @@ export class CompteService {
         return from(this.db.from("operations").insert(operations.map(operation => ({...operation, compte_id: compte})))).pipe(map(verifie));
     }
 
+    // Vrai si le compte a au moins une opération à traiter (ni pointée, ni en différé, ni en différé mois suivant), toutes années.
+    avecATraiter(compte: string): Observable<boolean> {
+        const requete = this.db.from("operations").select("id", {count: "exact", head: true}).eq("compte_id", compte).eq("verif", false).is("differe", null).is("differe_mois_suivant", null);
+        return from(requete).pipe(map(reponse => verifieCompte(reponse) > 0));
+    }
+
     // Nombre d'opérations du compte, dont les virements.
     nombreOperations(compte: string): Observable<NombreOperations> {
         return forkJoin([
@@ -159,7 +165,7 @@ export class CompteService {
         );
     }
 
-    // Une page du tableau : opérations de l'année, filtrées sur le texte (libellé, catégorie, commentaire ou montant),
+    // Une page du tableau : opérations de l'année, filtrées sur le texte (libellé, catégorie, commentaire ou début du montant),
     // le pointage et les différés.
     // Tri : colonne choisie dans le tableau (par défaut la date, la plus récente d'abord), puis date et id pour un ordre stable.
     // annee null : toutes les années (recherche par texte).
@@ -177,14 +183,24 @@ export class CompteService {
         if (filtres.suivant !== null) {
             requete = requete.in("differe_mois_suivant", filtres.suivant);
         }
+        if (filtres.aTraiter) {
+            requete = requete.eq("verif", false).is("differe", null).is("differe_mois_suivant", null);
+        }
         const recherche = filtres.texte.trim();
         if (recherche) {
             // Valeur entre guillemets pour PostgREST : virgules et parenthèses restent du texte.
             const motif = '"*' + recherche.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '*"';
             const conditions = ["libelle.ilike." + motif, "categorie.ilike." + motif, "commentaire.ilike." + motif];
-            const montant = Number(recherche.replace(",", "."));
-            if (!isNaN(montant)) {
-                conditions.push("debit.eq." + montant, "credit.eq." + montant);
+            // Nombre : montants qui commencent par ce nombre, au débit ou au crédit (190 → de 190,00 à 190,99 ; 190,2 → de 190,20 à 190,29).
+            const nombre = recherche.replace(",", ".");
+            if (/^[0-9]+(\.[0-9]+)?$/.test(nombre)) {
+                const decimales = nombre.includes(".") ? nombre.split(".")[1].length : 0;
+                const minimum = nombre;
+                const maximum = (Number(nombre) + Math.pow(10, -decimales)).toFixed(decimales);
+                for (const colonne of ["debit", "credit"]) {
+                    // Montant à 0 exclu : « 0 » ne doit pas trouver tous les crédits (débit à 0) ni tous les débits.
+                    conditions.push("and(" + colonne + ".gt.0," + colonne + ".gte." + minimum + "," + colonne + ".lt." + maximum + ")");
+                }
             }
             requete = requete.or(conditions.join(","));
         }
@@ -204,7 +220,7 @@ export class CompteService {
 
     // annee null : toutes les années (recherche par texte).
     totauxOperations(compte: string, annee: number | null, filtres: FiltresOperations): Observable<TotauxOperations> {
-        const parametres = {compte, annee, texte: filtres.texte, pointee: filtres.verif, differe_de: filtres.differe, suivant_de: filtres.suivant};
+        const parametres = {compte, annee, texte: filtres.texte, pointee: filtres.verif, differe_de: filtres.differe, suivant_de: filtres.suivant, a_traiter: filtres.aTraiter};
         return from(this.db.rpc("totaux_operations", parametres).single()).pipe(
             map(reponse => {
                 const totaux = verifie(reponse) as TotauxOperations;

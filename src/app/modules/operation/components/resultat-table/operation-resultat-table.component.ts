@@ -2,7 +2,7 @@ import {Component} from "@angular/core";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {MatIconRegistry} from "@angular/material/icon";
 import {DomSanitizer} from "@angular/platform-browser";
-import {BehaviorSubject, combineLatest, debounceTime, filter, map, Observable, of, switchMap, tap} from "rxjs";
+import {BehaviorSubject, catchError, combineLatest, debounceTime, filter, map, Observable, of, switchMap, tap} from "rxjs";
 import {Utilisateur} from "../../../../model/banque.model";
 import {CleColonneResultat, ColonneTableau} from "../../../../model/colonne-tableau.model";
 import {TriTableau} from "../../../../model/tri-tableau.model";
@@ -65,9 +65,13 @@ export class OperationResultatTableComponent {
     // Utilisateurs choisis pour les filtres de différé (null : pas de filtre).
     differe$ = new BehaviorSubject<string[] | null>(null);
     suivant$ = new BehaviorSubject<string[] | null>(null);
+    // À traiter : ni pointées, ni en différé, ni en différé mois suivant (exclut les trois filtres ci-dessus).
+    aTraiter$ = new BehaviorSubject<boolean>(false);
     // Les filtres de différé ne sont proposés que si le compte a des opérations différées.
     avecDiffere$: Observable<boolean>;
     avecSuivant$: Observable<boolean>;
+    // Le filtre « À traiter » n'est proposé que si le compte a des opérations à traiter (relu à chaque rechargement).
+    avecATraiter$: Observable<boolean>;
     annees$: Observable<number[]>;
     resultat$: Observable<ResultatOperations>;
     totaux$: Observable<TotauxOperations | null>;
@@ -94,9 +98,10 @@ export class OperationResultatTableComponent {
         const soldes$ = operationVarService.soldesCompte$.pipe(filter(isNotNullOrUndefined));
         this.avecDiffere$ = soldes$.pipe(map(soldes => soldes.avec_differe));
         this.avecSuivant$ = soldes$.pipe(map(soldes => soldes.avec_suivant));
+        this.avecATraiter$ = rafraichissement$.pipe(switchMap(([table]) => compteService.avecATraiter(table).pipe(catchError(() => of(false)))));
 
-        const filtres$ = combineLatest([this.filtre$.pipe(debounceTime(300)), this.verif$, this.differe$, this.suivant$]).pipe(
-            map(([texte, verif, differe, suivant]) => new FiltresOperations(texte, verif, differe, suivant))
+        const filtres$ = combineLatest([this.filtre$.pipe(debounceTime(300)), this.verif$, this.differe$, this.suivant$, this.aTraiter$]).pipe(
+            map(([texte, verif, differe, suivant, aTraiter]) => new FiltresOperations(texte, verif, differe, suivant, aTraiter))
         );
         // Année du filtre : null (toutes) seulement si « Toutes les années » est choisi et qu'un texte est cherché.
         const annee$ = combineLatest([this.annee$.pipe(filter(isNotNullOrUndefined)), this.toutesAnnees$, filtres$]).pipe(
@@ -111,7 +116,9 @@ export class OperationResultatTableComponent {
         // Total débit / crédit seulement quand une recherche par texte ou un filtre de pointage ou de différé est choisi.
         this.totaux$ = combineLatest([rafraichissement$, annee$, filtres$]).pipe(
             switchMap(([[table], annee, filtres]) =>
-                !filtres.texte.trim() && filtres.verif === null && filtres.differe === null && filtres.suivant === null ? of(null) : compteService.totauxOperations(table, annee, filtres)
+                !filtres.texte.trim() && !filtres.aTraiter && filtres.verif === null && filtres.differe === null && filtres.suivant === null
+                    ? of(null)
+                    : compteService.totauxOperations(table, annee, filtres)
             )
         );
     }
@@ -157,6 +164,7 @@ export class OperationResultatTableComponent {
         const actuel = filtre$.value;
         const identique = actuel !== null && actuel.length === filtre.utilisateurs.length && filtre.utilisateurs.every(utilisateur => actuel.includes(utilisateur));
         this.premierePage();
+        this.aTraiter$.next(false);
         autre$.next(null);
         filtre$.next(identique ? null : filtre.utilisateurs);
     }
@@ -171,10 +179,25 @@ export class OperationResultatTableComponent {
         return cles.filter(cle => !masquees.includes(cle)).length;
     }
 
-    // null = pas de filtre.
+    // null = pas de filtre. Un filtre de pointage ou de différé retire le filtre « À traiter ».
     choisirFiltre<Valeur>(filtre$: BehaviorSubject<Valeur | null>, valeur: Valeur | null) {
         this.premierePage();
+        if (valeur !== null) {
+            this.aTraiter$.next(false);
+        }
         filtre$.next(valeur);
+    }
+
+    // « À traiter » : retire les filtres de pointage et de différé (une opération à traiter n'est ni pointée ni en différé).
+    basculerATraiter() {
+        this.premierePage();
+        const actif = !this.aTraiter$.value;
+        if (actif) {
+            this.verif$.next(null);
+            this.differe$.next(null);
+            this.suivant$.next(null);
+        }
+        this.aTraiter$.next(actif);
     }
 
     // Clic sur un titre : tri sur la colonne (re-clic pour inverser), retour à la première page.
@@ -227,11 +250,14 @@ export class OperationResultatTableComponent {
         if (table === this.table && annees.includes(this.annee$.value!)) {
             return;
         }
-        // Nouveau compte : les filtres de pointage et de différé repartent de zéro.
+        // Nouveau compte : les filtres (pointage, différés, à traiter) et la recherche repartent de zéro.
         if (table !== this.table) {
             this.verif$.next(null);
             this.differe$.next(null);
             this.suivant$.next(null);
+            this.aTraiter$.next(false);
+            this.filtre$.next("");
+            this.toutesAnnees$.next(false);
         }
         this.table = table;
         this.premierePage();
