@@ -38,8 +38,10 @@ export class ChoixCompteComponent {
         );
     }
 
+    // Compte choisi, précédé de sa banque (comme dans la fenêtre Solde).
     libelle(comptes: Compte[], id: string | null) {
-        return comptes.find(compte => compte.id_table === id)?.libelle ?? "";
+        const choisi = comptes.find(compte => compte.id_table === id);
+        return choisi ? choisi.banque + " - " + choisi.libelle : "";
     }
 
     // Clic sur l'étoile : le compte n'est pas choisi (clic arrêté), son état favori est inversé puis mis à jour dans la liste.

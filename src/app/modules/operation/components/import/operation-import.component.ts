@@ -2,6 +2,7 @@ import {CommonModule} from "@angular/common";
 import {Component} from "@angular/core";
 import {FormsModule} from "@angular/forms";
 import {MatAutocompleteModule} from "@angular/material/autocomplete";
+import {MatCheckboxModule} from "@angular/material/checkbox";
 import {MatDialogModule, MatDialogRef} from "@angular/material/dialog";
 import {MatIconModule} from "@angular/material/icon";
 import {MatInputModule} from "@angular/material/input";
@@ -17,10 +18,10 @@ import {analyserReleve, filtrerValeurs, libelleSansPrefixe, trouverCorrespondanc
 
 // Import d'opérations copiées depuis le site de la banque : analyse du texte, libellé et catégorie d'après les
 // libellés de banque (sinon l'historique du compte), tableau modifiable, puis ajout de toutes les lignes au compte
-// avec le même état (pointée, différé ou différé mois suivant d'un utilisateur).
+// avec le même état (pointée, ou différé et / ou différé mois suivant d'un utilisateur).
 @Component({
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, MatInputModule, MatAutocompleteModule, MatTooltipModule],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, MatInputModule, MatAutocompleteModule, MatCheckboxModule, MatTooltipModule],
     selector: "app-operation-import",
     templateUrl: "./operation-import.component.html",
     styleUrl: "./operation-import.component.scss",
@@ -30,9 +31,12 @@ export class OperationImportComponent {
     libelleSansPrefixe = libelleSansPrefixe;
     texte = "";
     lignes: LigneImport[] | null = null;
-    // État donné à toutes les lignes (null : ni pointées ni en différé) et utilisateur du différé.
-    etat: "pointee" | "differe" | "suivant" | null = null;
-    utilisateurEtat: string | null = null;
+    // État donné à toutes les lignes : pointées, ou en différé et / ou en différé mois suivant (chacun avec son utilisateur).
+    pointee = false;
+    differe = false;
+    suivant = false;
+    utilisateurDiffere: string | null = null;
+    utilisateurSuivant: string | null = null;
     erreur = "";
     enCours = false;
     // Vrai après une tentative d'import : les champs obligatoires vides sont signalés.
@@ -54,7 +58,8 @@ export class OperationImportComponent {
         // Utilisateur du différé par défaut : l'utilisateur connecté s'il fait partie du compte, sinon le premier.
         const utilisateurs = operationVarService.utilisateurs$.value ?? [];
         const moi = operationVarService.utilisateurConnecte$.value;
-        this.utilisateurEtat = utilisateurs.find(utilisateur => utilisateur.user_id === moi)?.user_id ?? utilisateurs[0]?.user_id ?? null;
+        this.utilisateurDiffere = utilisateurs.find(utilisateur => utilisateur.user_id === moi)?.user_id ?? utilisateurs[0]?.user_id ?? null;
+        this.utilisateurSuivant = this.utilisateurDiffere;
     }
 
     // Texte collé → lignes. Libellé de banque reconnu : libellé et catégorie de la correspondance ;
@@ -117,11 +122,9 @@ export class OperationImportComponent {
             this.erreur = incompletes + (incompletes > 1 ? " lignes incomplètes" : " ligne incomplète") + " : libellé, catégorie et débit ou crédit sont obligatoires.";
             return;
         }
-        if (this.etat === "differe" || this.etat === "suivant") {
-            if (!this.utilisateurEtat) {
-                this.erreur = "Choisir l'utilisateur du différé.";
-                return;
-            }
+        if ((this.differe && !this.utilisateurDiffere) || (this.suivant && !this.utilisateurSuivant)) {
+            this.erreur = "Choisir l'utilisateur du différé.";
+            return;
         }
         // Objets limités aux colonnes enregistrées : un ajout groupé envoie la liste des colonnes de tous les objets.
         const operations: OperationImportee[] = lignes.map(ligne => ({
@@ -130,9 +133,9 @@ export class OperationImportComponent {
             categorie: ligne.categorie.trim(),
             debit: Number(ligne.debit) || 0,
             credit: Number(ligne.credit) || 0,
-            verif: this.etat === "pointee",
-            differe: this.etat === "differe" ? this.utilisateurEtat : null,
-            differe_mois_suivant: this.etat === "suivant" ? this.utilisateurEtat : null,
+            verif: this.pointee,
+            differe: this.differe ? this.utilisateurDiffere : null,
+            differe_mois_suivant: this.suivant ? this.utilisateurSuivant : null,
             commentaire: "",
         }));
         // Libellés de banque à enregistrer : lignes où il est saisi, une fois par libellé de banque.

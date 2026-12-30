@@ -1,4 +1,5 @@
 export interface LigneDiffere {
+    user_id: string;
     nom: string;
     differe: number;
     suivant: number;

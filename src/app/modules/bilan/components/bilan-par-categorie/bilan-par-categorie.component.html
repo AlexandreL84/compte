@@ -42,41 +42,46 @@
     }
     @if (!camembert) {
         @let tri = tri$ | async;
-        <table>
-            <tr>
-                <!-- Titres cliquables : tri sur la colonne, re-clic pour inverser. -->
-                <th class="triable" (click)="trierPar('categorie')" [attr.aria-sort]="tri?.colonne === 'categorie' ? (tri?.croissant ? 'ascending' : 'descending') : null">
-                    Catégorie {{ tri?.colonne === "categorie" ? (tri?.croissant ? "▲" : "▼") : "" }}
-                </th>
-                <th class="triable montant" (click)="trierPar('total')" [attr.aria-sort]="tri?.colonne === 'total' ? (tri?.croissant ? 'ascending' : 'descending') : null">
-                    Montant {{ tri?.colonne === "total" ? (tri?.croissant ? "▲" : "▼") : "" }}
-                </th>
-                <th></th>
-            </tr>
-            @for (ligne of lignes$ | async; track ligne.categorie) {
+        @let lignes = lignes$ | async;
+        @if (lignes === null) {
+            <div class="chargement"><mat-spinner diameter="40" /></div>
+        } @else {
+            <table>
                 <tr>
-                    <td>{{ ligne.categorie }}</td>
-                    <td class="montant">{{ ligne.total | currency: "EUR" }}</td>
-                    <td class="icone">
-                        <mat-icon
-                            matTooltip="Enlever la catégorie"
-                            class="enlever"
-                            role="button"
-                            tabindex="0"
-                            (click)="masquer($event, ligne.categorie)"
-                            (keydown.enter)="masquer($event, ligne.categorie)"
-                            >close</mat-icon
-                        >
-                    </td>
+                    <!-- Titres cliquables : tri sur la colonne, re-clic pour inverser. -->
+                    <th class="triable" (click)="trierPar('categorie')" [attr.aria-sort]="tri?.colonne === 'categorie' ? (tri?.croissant ? 'ascending' : 'descending') : null">
+                        Catégorie {{ tri?.colonne === "categorie" ? (tri?.croissant ? "▲" : "▼") : "" }}
+                    </th>
+                    <th class="triable montant" (click)="trierPar('total')" [attr.aria-sort]="tri?.colonne === 'total' ? (tri?.croissant ? 'ascending' : 'descending') : null">
+                        Montant {{ tri?.colonne === "total" ? (tri?.croissant ? "▲" : "▼") : "" }}
+                    </th>
+                    <th></th>
                 </tr>
-            } @empty {
-                <tr>
-                    <td colspan="3">Aucune opération</td>
-                </tr>
-            }
-        </table>
+                @for (ligne of lignes; track ligne.categorie) {
+                    <tr>
+                        <td>{{ ligne.categorie }}</td>
+                        <td class="montant">{{ ligne.total | currency: "EUR" }}</td>
+                        <td class="icone">
+                            <mat-icon
+                                matTooltip="Enlever la catégorie"
+                                class="enlever"
+                                role="button"
+                                tabindex="0"
+                                (click)="masquer($event, ligne.categorie)"
+                                (keydown.enter)="masquer($event, ligne.categorie)"
+                                >close</mat-icon
+                            >
+                        </td>
+                    </tr>
+                } @empty {
+                    <tr>
+                        <td colspan="3">Aucune opération</td>
+                    </tr>
+                }
+            </table>
+        }
     } @else {
-        @let parts = (parts$ | async) ?? [];
+        @let parts = parts$ | async;
         @let categorieOuverte = categorieOuverte$ | async;
         <!-- Catégorie ouverte : retour aux catégories. Regroupement ouvert : retour aux petites parts regroupées. -->
         <div class="liens">
@@ -90,7 +95,9 @@
                 </div>
             }
         </div>
-        @if (parts.length) {
+        @if (parts === null) {
+            <div class="chargement"><mat-spinner diameter="40" /></div>
+        } @else if (parts.length) {
             <div class="camembert">
                 <svg
                     viewBox="0 0 200 200"

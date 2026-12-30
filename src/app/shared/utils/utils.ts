@@ -1,6 +1,7 @@
 import {CorrespondanceLibelle} from "../../model/correspondance-libelle.model";
 import {LigneImport} from "../../model/ligne-import.model";
 import {Compte} from "../../model/compte.model";
+import {BanqueAbregee} from "../../model/banque.model";
 import {Operation} from "../../model/operation.model";
 
 export const isNotNullOrUndefined = <Valeur>(valeur: Valeur | null | undefined): valeur is Valeur => valeur !== null && valeur !== undefined;
@@ -80,4 +81,21 @@ export const trierListe = <T>(liste: T[], valeur: (element: T) => string | numbe
         }
         return sens * String(va ?? "").localeCompare(String(vb ?? ""), "fr", {sensitivity: "base", numeric: true});
     });
+};
+
+// Nom abrégé d'une banque (ex. « CMB »), ou son nom complet si elle n'en a pas.
+export const abregeBanque = (nom: string, banques: BanqueAbregee[]): string => banques.find(banque => banque.nom === nom)?.abrege || nom;
+
+// Libellé automatique d'un virement avec le nom abrégé de la banque, juste à l'affichage :
+// « Virement vers Crédit Mutuel · Compte Chèque » → « Virement vers CMB · Compte Chèque ». Autres libellés inchangés.
+export const libelleVirementAbrege = (libelle: string, banques: BanqueAbregee[]): string => {
+    for (const prefixe of ["Virement vers ", "Virement depuis "]) {
+        if (libelle.startsWith(prefixe)) {
+            const banque = banques.find(banqueAbregee => !!banqueAbregee.abrege && libelle.startsWith(prefixe + banqueAbregee.nom + " · "));
+            if (banque) {
+                return prefixe + banque.abrege + libelle.slice(prefixe.length + banque.nom.length);
+            }
+        }
+    }
+    return libelle;
 };

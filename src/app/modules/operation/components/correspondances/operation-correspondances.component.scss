@@ -47,3 +47,9 @@ mat-dialog-actions {
         margin: 0;
     }
 }
+// Spinner pendant le chargement.
+.chargement {
+    display: flex;
+    justify-content: center;
+    padding: 30px 0;
+}

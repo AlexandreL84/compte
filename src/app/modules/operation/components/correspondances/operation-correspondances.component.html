@@ -1,6 +1,6 @@
 <!-- Ajout d'une ligne : icône à droite du titre, comme dans les opérations courantes. -->
 <div class="entete">
-    <h2 mat-dialog-title>Libellés de banque</h2>
+    <h2 mat-dialog-title>Correspondance des opérations</h2>
     @if (lignes) {
         <mat-icon matTooltip="Ajouter une ligne" class="plus" role="button" tabindex="0" (click)="ajouterLigne()" (keydown.enter)="ajouterLigne()">add_circle</mat-icon>
     }
@@ -43,6 +43,10 @@
                 </tr>
             }
         </table>
+    }
+    <!-- Chargement des lignes. -->
+    @if (!lignes && !erreur) {
+        <div class="chargement"><mat-spinner diameter="40" /></div>
     }
     <span class="negatif">{{ erreur }}</span>
 </mat-dialog-content>

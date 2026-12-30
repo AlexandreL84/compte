@@ -21,7 +21,7 @@ import {ReduireChainePipe} from "../../../../shared/pipes/reduire-chaine.pipe";
 import {CompteService} from "../../../../shared/services/compte.service";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
 import {basculerColonneMasquee, chargerColonnesMasquees, enregistrerColonnesMasquees, estTelephone} from "../../../../shared/utils/colonnes";
-import {libelleSansEmprunt, trierListe} from "../../../../shared/utils/utils";
+import {abregeBanque, libelleSansEmprunt, trierListe} from "../../../../shared/utils/utils";
 import {OperationCouranteAjoutComponent} from "../courante-ajout/operation-courante-ajout.component";
 import {OperationCouranteSupprimerComponent} from "../courante-supprimer/operation-courante-supprimer.component";
 
@@ -198,16 +198,18 @@ export class OperationCourantesComponent implements OnInit {
         this.choix = new Set(coche ? this.lignes.map(ligne => ligne.id!) : []);
     }
 
-    // Libellé du compte, précisé par son groupe s'il diffère de celui du compte ouvert,
-    // ou par le nom du proche à qui il appartient. Ex. « Compte Chèque → Compte Chèque (Compte Commun) ».
+    // Libellé du compte, précédé du nom abrégé de sa banque, précisé par son groupe s'il diffère de celui du compte ouvert,
+    // ou par le nom du proche à qui il appartient. Ex. « CMB · Compte Chèque → CE · Livret A (Compte Commun) ».
     nomCompte(comptes: Compte[], proches: CompteProche[], id: string | null) {
+        const banques = this.operationVarService.banquesAbregees$.value;
         const compte = comptes.find(compteExistant => compteExistant.id_table === id);
         if (compte) {
             const groupeOuvert = comptes.find(compteExistant => compteExistant.id_table === this.data.table)?.groupe;
-            return compte.groupe === groupeOuvert ? compte.libelle : compte.libelle + " (" + compte.groupe + ")";
+            const nom = abregeBanque(compte.banque, banques) + " · " + compte.libelle;
+            return compte.groupe === groupeOuvert ? nom : nom + " (" + compte.groupe + ")";
         }
         const proche = proches.find(compteProche => String(compteProche.id) === id);
-        return proche ? proche.libelle + " (" + proche.nom + ")" : "autre compte";
+        return proche ? abregeBanque(proche.banque, banques) + " · " + proche.libelle + " (" + proche.nom + ")" : "autre compte";
     }
 
     creer() {

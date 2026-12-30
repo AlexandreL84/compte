@@ -5,6 +5,7 @@ import {MatAutocompleteModule} from "@angular/material/autocomplete";
 import {MatDialogModule, MatDialogRef} from "@angular/material/dialog";
 import {MatIconModule} from "@angular/material/icon";
 import {MatInputModule} from "@angular/material/input";
+import {MatProgressSpinnerModule} from "@angular/material/progress-spinner";
 import {MatTooltipModule} from "@angular/material/tooltip";
 import {catchError, first, Observable, of} from "rxjs";
 import {CorrespondanceLibelle} from "../../../../model/correspondance-libelle.model";
@@ -15,7 +16,7 @@ import {filtrerValeurs} from "../../../../shared/utils/utils";
 // Tableau modifiable des libellés de banque : libellé de banque → libellé et catégorie mis à l'ajout d'une opération.
 @Component({
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, MatInputModule, MatAutocompleteModule, MatTooltipModule],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, MatInputModule, MatAutocompleteModule, MatTooltipModule, MatProgressSpinnerModule],
     selector: "app-operation-correspondances",
     templateUrl: "./operation-correspondances.component.html",
     styleUrl: "./operation-correspondances.component.scss",

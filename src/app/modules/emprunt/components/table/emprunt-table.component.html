@@ -50,7 +50,7 @@
                 <th class="triable" (click)="trierPar('categorie')" [attr.aria-sort]="tri.ariaSort('categorie')">Catégorie{{ tri.fleche("categorie") }}</th>
             }
             @if (!masquees.includes("credit")) {
-                <th class="triable" (click)="trierPar('credit')" [attr.aria-sort]="tri.ariaSort('credit')">Crédit{{ tri.fleche("credit") }}</th>
+                <th class="triable" (click)="trierPar('credit')" [attr.aria-sort]="tri.ariaSort('credit')">Échéance{{ tri.fleche("credit") }}</th>
             }
             @if (!masquees.includes("amortissement")) {
                 <th class="triable" (click)="trierPar('amortissement')" [attr.aria-sort]="tri.ariaSort('amortissement')">Amortissement{{ tri.fleche("amortissement") }}</th>

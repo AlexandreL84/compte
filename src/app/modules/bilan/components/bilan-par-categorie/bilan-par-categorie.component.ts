@@ -4,7 +4,8 @@ import {Component} from "@angular/core";
 import {FormsModule} from "@angular/forms";
 import {MatDialogModule} from "@angular/material/dialog";
 import {MatIconModule} from "@angular/material/icon";
-import {BehaviorSubject, combineLatest, filter, map, Observable, shareReplay, switchMap} from "rxjs";
+import {MatProgressSpinnerModule} from "@angular/material/progress-spinner";
+import {BehaviorSubject, combineLatest, filter, map, Observable, of, shareReplay, startWith, switchMap} from "rxjs";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
 import {isNotNullOrUndefined} from "../../../../shared/utils/utils";
 import {CompteService} from "../../../../shared/services/compte.service";
@@ -17,12 +18,29 @@ import {TriBilan} from "../../../../model/tri-bilan.model";
 // Couleurs des parts, dans cet ordre : deux parts voisines (y compris la dernière et la première) restent
 // distinguables, daltonisme compris (palette validée). Au-delà de 16 parts, les couleurs reprennent au début.
 // Gris foncé réservé au regroupement des petites catégories.
-const COULEURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#0b5cad", "#b8860b", "#8e3aa3", "#2bb5d8", "#a8432a", "#7fae1d", "#c2185b", "#7d8f00"];
+export const COULEURS = [
+    "#257de0",
+    "#f47230",
+    "#00b894",
+    "#f2a600",
+    "#ee7fac",
+    "#008a17",
+    "#6a4ce2",
+    "#ec4647",
+    "#0b5cad",
+    "#b8860b",
+    "#8e3aa3",
+    "#2bb5d8",
+    "#a8432a",
+    "#7fae1d",
+    "#c2185b",
+    "#7d8f00",
+];
 const COULEUR_RESTE = "#6b6b6b";
 
 @Component({
     standalone: true,
-    imports: [MatTooltipModule, CommonModule, FormsModule, MatDialogModule, MatIconModule, ChoixCompteComponent],
+    imports: [MatTooltipModule, CommonModule, FormsModule, MatDialogModule, MatIconModule, MatProgressSpinnerModule, ChoixCompteComponent],
     selector: "app-bilan-par-categorie",
     templateUrl: "./bilan-par-categorie.component.html",
     styleUrl: "./bilan-par-categorie.component.scss",
@@ -48,8 +66,9 @@ export class BilanParCategorieComponent {
     // Catégorie survolée (part et ligne de légende mises en avant).
     survol: string | null = null;
     annees$: Observable<number[]>;
-    lignes$: Observable<LigneBilanCategorie[]>;
-    parts$: Observable<PartCamembert[]>;
+    // null : chargement en cours (spinner).
+    lignes$: Observable<LigneBilanCategorie[] | null>;
+    parts$: Observable<PartCamembert[] | null>;
 
     constructor(
         public operationVarService: OperationVarService,
@@ -62,32 +81,43 @@ export class BilanParCategorieComponent {
             switchMap(table => compteService.anneesOperations(table)),
             map(annees => [...new Set([new Date().getFullYear(), ...annees.map(Number)])].sort((a, b) => b - a))
         );
-        // Calculé en base : totaux par catégorie de l'année, et du mois si choisi.
+        // Calculé en base : totaux par catégorie de l'année, et du mois si choisi (null pendant le chargement).
         const totaux$ = combineLatest([table$, this.annee$, this.mois$]).pipe(
-            switchMap(([table, annee, mois]) => compteService.bilanCategories(table, annee, mois)),
-            map(lignes => lignes.map(ligne => ({categorie: ligne.categorie, total: Number(ligne.total)}))),
+            switchMap(([table, annee, mois]) =>
+                compteService.bilanCategories(table, annee, mois).pipe(
+                    map(lignes => lignes.map(ligne => ({categorie: ligne.categorie, total: Number(ligne.total)}))),
+                    startWith(null)
+                )
+            ),
             // Sans les catégories enlevées.
-            switchMap(lignes => this.masquees$.pipe(map(masquees => lignes.filter(ligne => !masquees.includes(ligne.categorie))))),
+            switchMap(lignes => (lignes === null ? of(null) : this.masquees$.pipe(map(masquees => lignes.filter(ligne => !masquees.includes(ligne.categorie)))))),
             shareReplay({bufferSize: 1, refCount: true})
         );
         // Tableau : catégories au débit (total négatif) ou au crédit (positif), triées.
         this.lignes$ = combineLatest([totaux$, this.debit$, this.tri$]).pipe(
             map(([lignes, debit, tri]) =>
-                this.trier(
-                    lignes.filter(ligne => (debit ? ligne.total < 0 : ligne.total > 0)),
-                    tri
-                )
+                lignes === null
+                    ? null
+                    : this.trier(
+                          lignes.filter(ligne => (debit ? ligne.total < 0 : ligne.total > 0)),
+                          tri
+                      )
             )
         );
         // Camembert : les catégories, ou les libellés de la catégorie ouverte (même année, mois, débit / crédit).
         const totauxCamembert$ = combineLatest([table$, this.annee$, this.mois$, this.categorieOuverte$]).pipe(
             switchMap(([table, annee, mois, categorie]) =>
                 categorie === null
-                    ? totaux$.pipe(map(lignes => lignes.map(ligne => new LigneCamembert(ligne.categorie, ligne.total))))
-                    : compteService.bilanLibelles(table, annee, mois, categorie).pipe(map(lignes => lignes.map(ligne => new LigneCamembert(ligne.libelle, Number(ligne.total)))))
+                    ? totaux$.pipe(map(lignes => (lignes === null ? null : lignes.map(ligne => new LigneCamembert(ligne.categorie, ligne.total)))))
+                    : compteService.bilanLibelles(table, annee, mois, categorie).pipe(
+                          map(lignes => lignes.map(ligne => new LigneCamembert(ligne.libelle, Number(ligne.total)))),
+                          startWith(null)
+                      )
             )
         );
-        this.parts$ = combineLatest([totauxCamembert$, this.debit$, this.toutAfficher$]).pipe(map(([lignes, debit, toutAfficher]) => this.construireParts(lignes, debit, toutAfficher)));
+        this.parts$ = combineLatest([totauxCamembert$, this.debit$, this.toutAfficher$]).pipe(
+            map(([lignes, debit, toutAfficher]) => (lignes === null ? null : this.construireParts(lignes, debit, toutAfficher)))
+        );
     }
 
     // Clic sur un titre de colonne : tri sur cette colonne, ou inversion du sens si elle est déjà triée.

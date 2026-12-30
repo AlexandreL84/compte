@@ -176,6 +176,12 @@ mat-icon.enlever {
         }
     }
 }
+// Spinner pendant le chargement.
+.chargement {
+    display: flex;
+    justify-content: center;
+    padding: 30px 0;
+}
 .vide {
     padding: 12px;
     text-align: center;

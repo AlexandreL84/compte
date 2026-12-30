@@ -1,9 +1,10 @@
 import {Injectable} from "@angular/core";
-import {BehaviorSubject, combineLatest, filter, map, Observable} from "rxjs";
+import {BehaviorSubject, combineLatest, filter, map, Observable, Subject} from "rxjs";
 import {Droit} from "../../../model/droit.enum";
-import {Utilisateur} from "../../../model/banque.model";
+import {BanqueAbregee, Utilisateur} from "../../../model/banque.model";
 import {BanqueCompte} from "../../../model/banque-compte.model";
 import {Compte} from "../../../model/compte.model";
+import {FiltreDiffere} from "../../../model/filtre-differe.model";
 import {CompteProche} from "../../../model/compte-proche.model";
 import {GroupeCompte} from "../../../model/groupe-compte.model";
 import {DiffereUtilisateur, SoldesCompte} from "../../../model/soldes-compte.model";
@@ -23,6 +24,8 @@ export class OperationVarService {
     // Émet le compte à chaque rechargement (ouverture, ajout, modification…) : le tableau relit alors sa page.
     rafraichissement$ = new BehaviorSubject<string | null>(null);
     utilisateurs$ = new BehaviorSubject<Utilisateur[] | null>(null);
+    // Clic sur une somme du récapitulatif des différés : filtre à appliquer au tableau des opérations.
+    filtreDiffere$ = new Subject<FiltreDiffere>();
     // Favori modifié en base : mis à jour dans la liste des comptes, sans rechargement.
     mettreAJourFavori(id: string, favori: boolean) {
         this.comptes$.next((this.comptes$.value ?? []).map(compte => (compte.id_table === id ? {...compte, favori} : compte)));
@@ -36,6 +39,8 @@ export class OperationVarService {
     modification$ = this.droit$.pipe(map(droit => droit >= Droit.Modification));
     // Titre d'une page sans compte (ex. Emprunts) ; prioritaire sur le nom du compte.
     titrePage$ = new BehaviorSubject<string | null>(null);
+    // Noms abrégés des banques (libellés des virements).
+    banquesAbregees$ = new BehaviorSubject<BanqueAbregee[]>([]);
     // Comptes des proches, proposés comme autre compte d'un virement.
     comptesProches$ = new BehaviorSubject<CompteProche[] | null>(null);
 

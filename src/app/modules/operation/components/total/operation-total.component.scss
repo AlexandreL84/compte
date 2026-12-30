@@ -35,6 +35,15 @@
         }
     }
 }
+// Somme cliquable : filtre le tableau des opérations sur ce différé.
+td.filtrable {
+    cursor: pointer;
+
+    &:hover {
+        color: var(--primary);
+        text-decoration: underline;
+    }
+}
 // Total et Solde des différés : même style que les sous-totaux du Solde.
 tr.sous-total td {
     font-weight: bold;

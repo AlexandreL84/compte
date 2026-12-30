@@ -111,3 +111,8 @@ th.triable {
     cursor: pointer;
     user-select: none;
 }
+// Pas de barre de défilement sur les tableaux : ils tiennent dans la largeur de la fenêtre. La zone tactile
+// (invisible) des cases à cocher dépassait de 4px sous le tableau et faisait apparaître une barre verticale.
+.table {
+    overflow: hidden;
+}

@@ -49,11 +49,24 @@
                         @for (ligne of soldes.lignes; track ligne.nom) {
                             <tr>
                                 <td>{{ ligne.nom }}</td>
+                                <!-- Clic sur une somme (non nulle) : le tableau des opérations est filtré sur ce différé de cet utilisateur. -->
                                 @if (colonneDiffere) {
-                                    <td>{{ ligne.differe | currency: "EUR" }}</td>
+                                    @if (ligne.differe) {
+                                        <td class="filtrable" [matTooltip]="'Filtrer : différé de ' + ligne.nom" (click)="filtrer(false, [ligne.user_id])">
+                                            {{ ligne.differe | currency: "EUR" }}
+                                        </td>
+                                    } @else {
+                                        <td>{{ ligne.differe | currency: "EUR" }}</td>
+                                    }
                                 }
                                 @if (colonneSuivant) {
-                                    <td>{{ ligne.suivant | currency: "EUR" }}</td>
+                                    @if (ligne.suivant) {
+                                        <td class="filtrable" [matTooltip]="'Filtrer : différé mois suivant de ' + ligne.nom" (click)="filtrer(true, [ligne.user_id])">
+                                            {{ ligne.suivant | currency: "EUR" }}
+                                        </td>
+                                    } @else {
+                                        <td>{{ ligne.suivant | currency: "EUR" }}</td>
+                                    }
                                 }
                             </tr>
                         }
@@ -65,13 +78,14 @@
                         <td class="petit-ecran">
                             <strong>{{ plusieurs ? "Total" : "-" }}</strong>
                         </td>
+                        <!-- Clic sur un total : filtre sur ce différé, tous utilisateurs. -->
                         @if (colonneDiffere) {
-                            <td>
+                            <td class="filtrable" matTooltip="Filtrer : tous les différés" (click)="filtrer(false, tousLesUtilisateurs(soldes))">
                                 <strong>{{ soldes.total.differe | currency: "EUR" }}</strong>
                             </td>
                         }
                         @if (colonneSuivant) {
-                            <td>
+                            <td class="filtrable" matTooltip="Filtrer : tous les différés mois suivant" (click)="filtrer(true, tousLesUtilisateurs(soldes))">
                                 <strong>{{ soldes.total.suivant | currency: "EUR" }}</strong>
                             </td>
                         }

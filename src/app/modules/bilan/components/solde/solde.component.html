@@ -8,7 +8,12 @@
     </div>
 </h2>
 <mat-dialog-content class="boite">
-    <span class="negatif">{{ erreur$ | async }}</span>
+    @let erreur = erreur$ | async;
+    <span class="negatif">{{ erreur }}</span>
+    <!-- Chargement des soldes. -->
+    @if (!bilan && !erreur) {
+        <div class="chargement"><mat-spinner diameter="40" /></div>
+    }
     @if (bilan) {
         @for (groupe of bilan.groupes; track groupe.nom) {
             <table>

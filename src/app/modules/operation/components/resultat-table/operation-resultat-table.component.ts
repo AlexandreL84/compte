@@ -1,4 +1,5 @@
 import {Component} from "@angular/core";
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {MatIconRegistry} from "@angular/material/icon";
 import {DomSanitizer} from "@angular/platform-browser";
 import {BehaviorSubject, combineLatest, debounceTime, filter, map, Observable, of, switchMap, tap} from "rxjs";
@@ -9,6 +10,7 @@ import {Compte} from "../../../../model/compte.model";
 import {CompteProche} from "../../../../model/compte-proche.model";
 import {Operation} from "../../../../model/operation.model";
 import {FiltresOperations} from "../../../../model/filtres-operations.model";
+import {FiltreDiffere} from "../../../../model/filtre-differe.model";
 import {TotauxOperations} from "../../../../model/totaux-operations.model";
 import {PageOperations} from "../../../../model/page-operations.model";
 import {ResultatOperations} from "../../../../model/resultat-operations.model";
@@ -16,7 +18,7 @@ import {CompteService} from "../../../../shared/services/compte.service";
 import {OperationActionsService} from "../../../../shared/services/operation/operation-actions.service";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
 import {basculerColonneMasquee, chargerColonnesMasquees, enregistrerColonnesMasquees, estTelephone} from "../../../../shared/utils/colonnes";
-import {isNotNullOrUndefined} from "../../../../shared/utils/utils";
+import {isNotNullOrUndefined, libelleVirementAbrege} from "../../../../shared/utils/utils";
 
 // Nouvelle clé : les choix par défaut ont changé (Modifier masqué au lieu de Supprimer sur téléphone).
 const CLE_COLONNES = "compte.colonnesMasqueesResultat";
@@ -80,6 +82,7 @@ export class OperationResultatTableComponent {
     ) {
         matIconRegistry.addSvgIconLiteral("clock_loader_20", domSanitizer.bypassSecurityTrustHtml(CLOCK_LOADER_20));
         matIconRegistry.addSvgIconLiteral("clock_loader_60", domSanitizer.bypassSecurityTrustHtml(CLOCK_LOADER_60));
+        operationVarService.filtreDiffere$.pipe(takeUntilDestroyed()).subscribe(filtre => this.appliquerFiltreDiffere(filtre));
         // Émis à l'ouverture du compte et après chaque ajout, modification ou suppression.
         const rafraichissement$ = operationVarService.rafraichissement$.pipe(
             filter(isNotNullOrUndefined),
@@ -146,6 +149,18 @@ export class OperationResultatTableComponent {
         this.operationActionsService.choisirUtilisateurFiltre({titre, utilisateurs, choisis: null}).subscribe(choix => this.choisirFiltre(filtre$, choix));
     }
 
+    // Clic sur une somme du récapitulatif des différés : filtre sur ce différé et ces utilisateurs, l'autre filtre de différé est retiré.
+    // Même filtre déjà actif : il est retiré (comme un clic sur l'icône du filtre).
+    appliquerFiltreDiffere(filtre: FiltreDiffere) {
+        const filtre$ = filtre.moisSuivant ? this.suivant$ : this.differe$;
+        const autre$ = filtre.moisSuivant ? this.differe$ : this.suivant$;
+        const actuel = filtre$.value;
+        const identique = actuel !== null && actuel.length === filtre.utilisateurs.length && filtre.utilisateurs.every(utilisateur => actuel.includes(utilisateur));
+        this.premierePage();
+        autre$.next(null);
+        filtre$.next(identique ? null : filtre.utilisateurs);
+    }
+
     basculerColonne(cle: CleColonneResultat, visible: boolean) {
         this.masquees$.next(basculerColonneMasquee(this.masquees$.value, cle, visible));
         enregistrerColonnesMasquees(CLE_COLONNES, this.masquees$.value);
@@ -180,16 +195,17 @@ export class OperationResultatTableComponent {
     // Virement : l'autre compte est précisé, calculé ici (rien n'est stocké en base).
     // Compte d'un proche : son nom, ex. « Virement depuis Crédit Mutuel · Compte Chèque (val) ».
     // Un de mes comptes : son groupe s'il diffère de celui du compte ouvert,
-    // ex. « Virement vers Crédit Mutuel · Compte Chèque (Compte Commun) » depuis un compte perso.
+    // ex. « Virement vers CMB · Compte Chèque (Compte Commun) » depuis un compte perso (banque abrégée, juste à l'affichage).
     libelle(operation: Operation, proches: CompteProche[], comptes: Compte[]) {
         if (!operation.virements) {
             return operation.libelle;
         }
+        const libelle = libelleVirementAbrege(operation.libelle, this.operationVarService.banquesAbregees$.value);
         const autre = String(String(operation.virements.compte_source_id) === this.table ? operation.virements.compte_destination_id : operation.virements.compte_source_id);
         const groupeOuvert = comptes.find(compte => compte.id_table === this.table)?.groupe;
         const groupeAutre = comptes.find(compte => compte.id_table === autre)?.groupe;
         const precision = proches.find(proche => String(proche.id) === autre)?.nom ?? (groupeAutre !== groupeOuvert ? groupeAutre : undefined);
-        return precision ? operation.libelle + " (" + precision + ")" : operation.libelle;
+        return precision ? libelle + " (" + precision + ")" : libelle;
     }
 
     // Infobulle des icônes du tableau : l'état, puis l'action possible si l'utilisateur peut modifier.

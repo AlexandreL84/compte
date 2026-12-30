@@ -40,6 +40,11 @@ export class OperationActionsService {
             .comptesProches()
             .pipe(first())
             .subscribe({next: proches => this.operationVarService.comptesProches$.next(proches), error: () => this.operationVarService.comptesProches$.next([])});
+        // Sans la colonne abrege (script pas encore lancé) : noms complets.
+        this.compteService
+            .banquesAbregees()
+            .pipe(first())
+            .subscribe({next: banques => this.operationVarService.banquesAbregees$.next(banques), error: () => this.operationVarService.banquesAbregees$.next([])});
         this.compteService
             .utilisateurConnecte()
             .pipe(first())

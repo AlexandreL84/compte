@@ -1,6 +1,7 @@
 import {CommonModule} from "@angular/common";
 import {Component} from "@angular/core";
 import {MatDialogModule} from "@angular/material/dialog";
+import {MatProgressSpinnerModule} from "@angular/material/progress-spinner";
 import {RouterLink} from "@angular/router";
 import {BehaviorSubject, catchError, map, Observable, of} from "rxjs";
 import {CompteService} from "../../../../shared/services/compte.service";
@@ -9,7 +10,7 @@ import {GROUPES_BILAN_GLOBAL, trierGroupes} from "../../../../shared/utils/utils
 
 @Component({
     standalone: true,
-    imports: [CommonModule, MatDialogModule, RouterLink],
+    imports: [CommonModule, MatDialogModule, MatProgressSpinnerModule, RouterLink],
     selector: "app-solde",
     templateUrl: "./solde.component.html",
     styleUrl: "./solde.component.scss",

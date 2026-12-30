@@ -16,30 +16,38 @@
     } @else {
         <!-- 2. État commun, puis lignes modifiables. -->
         @let utilisateurs = (operationVarService.utilisateurs$ | async) ?? [];
-        <!-- État commun (facultatif) ; pour un différé, choix de l'utilisateur s'il y en a plusieurs. -->
-        <div class="form-input">
-            <label for="etat">État des opérations</label>
-            <select id="etat" class="taille-contenu" [(ngModel)]="etat">
-                <option [ngValue]="null">-- Aucun --</option>
-                <option value="pointee">Pointées</option>
-                <option value="differe">Différé</option>
-                <option value="suivant">Différé mois suivant</option>
-            </select>
-            @if ((etat === "differe" || etat === "suivant") && utilisateurs.length > 1) {
-                <label for="utilisateur">Utilisateur</label>
-                <select id="utilisateur" class="taille-contenu" [(ngModel)]="utilisateurEtat">
-                    @for (utilisateur of utilisateurs; track utilisateur.user_id) {
-                        <option [ngValue]="utilisateur.user_id">{{ utilisateur.nom }}</option>
-                    }
-                </select>
-            }
+        <!-- État de toutes les opérations (facultatif) : pointées, ou en différé et / ou en différé mois suivant.
+             Pointées et différés s'excluent (une opération pointée n'est plus en attente). Utilisateur à choisir s'il y en a plusieurs. -->
+        <div class="etats">
+            <span>Toutes les opérations :</span>
+            <mat-checkbox [(ngModel)]="pointee" (change)="$event.checked && (differe = suivant = false)">Pointées</mat-checkbox>
+            <div class="etat">
+                <mat-checkbox [(ngModel)]="differe" (change)="$event.checked && (pointee = false)">Différé</mat-checkbox>
+                @if (differe && utilisateurs.length > 1) {
+                    <select class="taille-contenu" matTooltip="Utilisateur du différé" [(ngModel)]="utilisateurDiffere">
+                        @for (utilisateur of utilisateurs; track utilisateur.user_id) {
+                            <option [ngValue]="utilisateur.user_id">{{ utilisateur.nom }}</option>
+                        }
+                    </select>
+                }
+            </div>
+            <div class="etat">
+                <mat-checkbox [(ngModel)]="suivant" (change)="$event.checked && (pointee = false)">Différé mois suivant</mat-checkbox>
+                @if (suivant && utilisateurs.length > 1) {
+                    <select class="taille-contenu" matTooltip="Utilisateur du différé mois suivant" [(ngModel)]="utilisateurSuivant">
+                        @for (utilisateur of utilisateurs; track utilisateur.user_id) {
+                            <option [ngValue]="utilisateur.user_id">{{ utilisateur.nom }}</option>
+                        }
+                    </select>
+                }
+            </div>
         </div>
         @let suggestions = suggestions$ | async;
         <table>
             <tr>
                 <th>Date</th>
                 <th>Libellé origine</th>
-                <th matTooltip="Rempli : enregistré dans les libellés de banque avec ce libellé et cette catégorie">Correspondance</th>
+                <th matTooltip="Rempli : enregistré dans la correspondance des opérations avec ce libellé et cette catégorie">Correspondance</th>
                 <th>Libellé *</th>
                 <th>Catégorie *</th>
                 <th class="montant">Débit</th>

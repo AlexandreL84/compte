@@ -33,7 +33,7 @@ export class EmpruntTableComponent {
         {cle: "compte", libelle: "Compte"},
         {cle: "libelle", libelle: "Libellé"},
         {cle: "categorie", libelle: "Catégorie"},
-        {cle: "credit", libelle: "Crédit"},
+        {cle: "credit", libelle: "Échéance"},
         {cle: "amortissement", libelle: "Amortissement"},
         {cle: "interet", libelle: "Intérêts"},
         {cle: "assurances", libelle: "Assurances"},

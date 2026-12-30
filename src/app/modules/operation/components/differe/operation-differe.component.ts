@@ -23,5 +23,8 @@ export class OperationDiffereComponent {
     ) {
         this.debit = Number(data.operation?.debit) !== 0;
         this.montant = Number(this.debit ? data.operation?.debit : data.operation?.credit);
+        // Par défaut : l'utilisateur connecté, s'il fait partie des utilisateurs du compte.
+        const moi = operationVarService.utilisateurConnecte$.value;
+        this.utilisateur = (operationVarService.utilisateurs$.value ?? []).some(utilisateur => utilisateur.user_id === moi) ? moi : null;
     }
 }

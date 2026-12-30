@@ -2,7 +2,7 @@ import {Injectable} from "@angular/core";
 import {createClient} from "@supabase/supabase-js";
 import {EMPTY, expand, forkJoin, from, map, Observable, reduce, switchMap} from "rxjs";
 import {environment} from "../../../environments/environment";
-import {Banque, Utilisateur} from "../../model/banque.model";
+import {Banque, BanqueAbregee, Utilisateur} from "../../model/banque.model";
 import {Compte, LigneBilan} from "../../model/compte.model";
 import {Droit} from "../../model/droit.enum";
 import {CompteProche} from "../../model/compte-proche.model";
@@ -355,6 +355,11 @@ export class CompteService {
 
     bilanGlobal(): Observable<LigneBilan[]> {
         return from(this.db.rpc("bilan_global")).pipe(map(reponse => (verifie(reponse) ?? []) as LigneBilan[]));
+    }
+
+    // Noms abrégés des banques (colonne abrege, script banques_abrege.sql).
+    banquesAbregees(): Observable<BanqueAbregee[]> {
+        return from(this.db.from("banques").select("nom,abrege")).pipe(map(reponse => (verifie(reponse) ?? []) as BanqueAbregee[]));
     }
 
     banques(): Observable<Banque[]> {

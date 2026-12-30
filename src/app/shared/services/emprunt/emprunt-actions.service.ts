@@ -2,6 +2,7 @@ import {Injectable} from "@angular/core";
 import {MatDialog} from "@angular/material/dialog";
 import {filter, first, switchMap} from "rxjs";
 import {Emprunt} from "../../../model/emprunt.model";
+import {EmpruntBilanComponent} from "../../../modules/emprunt/components/bilan/emprunt-bilan.component";
 import {EmpruntFormulaireComponent} from "../../../modules/emprunt/components/formulaire/emprunt-formulaire.component";
 import {EmpruntSupprimerComponent} from "../../../modules/emprunt/components/supprimer/emprunt-supprimer.component";
 import {CompteService} from "../compte.service";
@@ -23,6 +24,15 @@ export class EmpruntActionsService {
                 next: emprunts => this.empruntVarService.emprunts$.next(emprunts),
                 error: () => this.empruntVarService.emprunts$.next([]),
             });
+    }
+
+    // Bilan des emprunts : camembert des échéances par emprunt (même taille que le bilan par catégorie).
+    bilan() {
+        this.dialog.open(EmpruntBilanComponent, {
+            width: "900px",
+            maxWidth: "95vw",
+            minWidth: "40vh",
+        });
     }
 
     // Emprunt vierge daté du jour (AAAA-MM-JJ pour les champs date).

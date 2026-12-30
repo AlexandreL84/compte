@@ -38,3 +38,9 @@ mat-dialog-actions button {
     display: flex;
     justify-content: space-between;
 }
+// Spinner pendant le chargement.
+.chargement {
+    display: flex;
+    justify-content: center;
+    padding: 30px 0;
+}

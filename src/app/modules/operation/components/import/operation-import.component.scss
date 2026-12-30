@@ -71,6 +71,17 @@ span.existante {
     font-size: 0.9em;
 }
 // Choix de l'état un peu détaché du titre et du tableau.
-.form-input:has(#etat) {
+// État de toutes les opérations : cases sur une ligne, l'utilisateur à droite de son différé.
+.etats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 20px;
     margin: 8px 0 15px;
+
+    .etat {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
 }

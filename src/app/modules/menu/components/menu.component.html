@@ -3,12 +3,12 @@
     @let table = operationVarService.table$ | async;
     <!-- page-emprunts : sur téléphone, le choix du compte reste en haut à droite (pas d'icônes à droite sur cette page). -->
     <div class="sousMenu" [class.page-emprunts]="!redirection">
-        <!-- Opérations courantes, libellés de banque, import, pointage des différés, Virement et Ajouter : pas en consultation. -->
+        <!-- Opérations courantes, correspondance des opérations, import, pointage des différés, Virement et Ajouter : pas en consultation. -->
         @if (table && modification) {
             <button class="raccourci" matTooltip="Opérations courantes" (click)="operationActionsService.courantes()">
                 <mat-icon>playlist_add</mat-icon>
             </button>
-            <button class="raccourci" matTooltip="Libellés de banque" (click)="operationActionsService.correspondances()">
+            <button class="raccourci" matTooltip="Correspondance des opérations" (click)="operationActionsService.correspondances()">
                 <mat-icon>find_replace</mat-icon>
             </button>
             <!-- Pas sur téléphone. -->
@@ -42,6 +42,10 @@
                     <mat-icon>add</mat-icon>
                 </button>
             }
+            <!-- Bilan des emprunts : même icône que le bilan par catégorie des comptes. -->
+            <button class="raccourci" matTooltip="Bilan des emprunts" (click)="empruntActionsService.bilan()">
+                <mat-icon>trending_up</mat-icon>
+            </button>
         }
         <!-- Un seul bloc : les icônes s'alignent sur les mêmes lignes ; le choix du compte et la suite partent à droite. -->
         <app-choix-compte [compte]="table" (compteChange)="choisir($event)" />
