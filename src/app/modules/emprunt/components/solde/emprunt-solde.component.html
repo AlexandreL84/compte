@@ -12,7 +12,8 @@
         </tr>
         <tr>
             @for (colonne of colonnes; track colonne.code) {
-                <th [class.pas-telephone]="colonne.code !== 'nbEcheance'">Payé</th>
+                <!-- Échéances : nombre de mois payés. -->
+                <th [class.pas-telephone]="colonne.code !== 'nbEcheance'">{{ colonne.code === "nbEcheance" ? "Mois" : "Payé" }}</th>
                 <th [class.pas-telephone]="colonne.code !== 'nbEcheance'">Total</th>
             }
         </tr>

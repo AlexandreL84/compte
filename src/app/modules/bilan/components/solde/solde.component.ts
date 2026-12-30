@@ -6,7 +6,9 @@ import {RouterLink} from "@angular/router";
 import {BehaviorSubject, catchError, map, Observable, of} from "rxjs";
 import {CompteService} from "../../../../shared/services/compte.service";
 import {BilanGlobal, BilanGroupe} from "../../../../model/bilan.model";
-import {GROUPES_BILAN_GLOBAL, trierGroupes} from "../../../../shared/utils/utils";
+import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
+import {estTelephone} from "../../../../shared/utils/colonnes";
+import {abregeBanque, GROUPES_BILAN_GLOBAL, trierGroupes} from "../../../../shared/utils/utils";
 
 @Component({
     standalone: true,
@@ -19,14 +21,17 @@ export class SoldeComponent {
     erreur$ = new BehaviorSubject<string>("");
     bilan$: Observable<BilanGlobal | null>;
 
-    constructor(compteService: CompteService) {
+    constructor(compteService: CompteService, operationVarService: OperationVarService) {
+        // Téléphone : nom abrégé de la banque (ex. CMB), pour tenir dans la largeur.
+        const telephone = estTelephone();
+        const banques = operationVarService.banquesAbregees$.value;
         this.bilan$ = compteService.bilanGlobal().pipe(
             map(lignes => {
-                // Comptes actifs regroupés par groupe ; chaque compte est nommé « Banque - Libellé ».
+                // Comptes actifs regroupés par groupe ; chaque compte est nommé « Banque - Libellé » (banque abrégée sur téléphone).
                 const groupes: BilanGroupe[] = trierGroupes([...new Set(lignes.map(ligne => ligne.groupe))]).map(nom => {
                     const comptes = lignes
                         .filter(ligne => ligne.groupe === nom)
-                        .map(ligne => ({id: String(ligne.compte_id), libelle: ligne.banque + " - " + ligne.libelle, solde: Number(ligne.solde)}));
+                        .map(ligne => ({id: String(ligne.compte_id), libelle: (telephone ? abregeBanque(ligne.banque, banques) : ligne.banque) + " - " + ligne.libelle, solde: Number(ligne.solde)}));
                     return {nom, comptes, total: comptes.reduce((somme, compte) => somme + compte.solde, 0)};
                 });
                 // Tous les groupes sont affichés, mais le solde global ne compte que Compte Perso et Compte Commun

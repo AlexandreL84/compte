@@ -5,11 +5,13 @@ import {FormsModule} from "@angular/forms";
 import {MatIconModule} from "@angular/material/icon";
 import {MatSelectModule} from "@angular/material/select";
 import {filter, first, map, Observable} from "rxjs";
+import {BanqueAbregee} from "../../../model/banque.model";
 import {Compte} from "../../../model/compte.model";
 import {GroupeCompte} from "../../../model/groupe-compte.model";
 import {CompteService} from "../../services/compte.service";
 import {OperationVarService} from "../../services/operation/operation-var.service";
-import {favoris, GROUPE_ANCIEN_COMPTE, isNotNullOrUndefined} from "../../utils/utils";
+import {abregeBanque, favoris, GROUPE_ANCIEN_COMPTE, isNotNullOrUndefined} from "../../utils/utils";
+import {estTelephone} from "../../utils/colonnes";
 
 // Liste de choix des comptes : groupes, banques, anciens comptes repliés. Le compte choisi est émis par compteChange.
 @Component({
@@ -38,10 +40,10 @@ export class ChoixCompteComponent {
         );
     }
 
-    // Compte choisi, précédé de sa banque (comme dans la fenêtre Solde).
-    libelle(comptes: Compte[], id: string | null) {
+    // Compte choisi, précédé de sa banque (comme dans la fenêtre Solde) ; téléphone : nom abrégé de la banque (ex. CMB).
+    libelle(comptes: Compte[], id: string | null, banques: BanqueAbregee[]) {
         const choisi = comptes.find(compte => compte.id_table === id);
-        return choisi ? choisi.banque + " - " + choisi.libelle : "";
+        return choisi ? (estTelephone() ? abregeBanque(choisi.banque, banques) : choisi.banque) + " - " + choisi.libelle : "";
     }
 
     // Clic sur l'étoile : le compte n'est pas choisi (clic arrêté), son état favori est inversé puis mis à jour dans la liste.

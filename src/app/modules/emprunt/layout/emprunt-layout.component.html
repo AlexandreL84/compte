@@ -2,7 +2,13 @@
 <div class="contenu">
     <!-- Interrupteur à droite du titre pour afficher les emprunts terminés (masqués par défaut). -->
     <div class="titre-recap">
-        <h3>Récapitulatif</h3>
+        <!-- Durée restante jusqu'à la dernière échéance des emprunts (la plus lointaine). -->
+        <h3>
+            Récapitulatif
+            @if (dureeRestante$ | async; as duree) {
+                <span class="restant">(encore {{ duree }})</span>
+            }
+        </h3>
         <mat-slide-toggle hideIcon disableRipple [checked]="(empruntVarService.afficherTermines$ | async) ?? false" (change)="empruntVarService.afficherTermines$.next($event.checked)"
             >Terminés</mat-slide-toggle
         >

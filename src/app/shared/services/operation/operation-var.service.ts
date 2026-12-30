@@ -9,7 +9,8 @@ import {CompteProche} from "../../../model/compte-proche.model";
 import {GroupeCompte} from "../../../model/groupe-compte.model";
 import {DiffereUtilisateur, SoldesCompte} from "../../../model/soldes-compte.model";
 import {Suggestions} from "../../../model/suggestions.model";
-import {isNotNullOrUndefined, trierGroupes} from "../../utils/utils";
+import {estTelephone} from "../../utils/colonnes";
+import {abregeBanque, isNotNullOrUndefined, trierGroupes} from "../../utils/utils";
 
 // État partagé : les BehaviorSubject sont alimentés par OperationActionsService, les composants les lisent.
 @Injectable({providedIn: "root"})
@@ -101,11 +102,14 @@ export class OperationVarService {
         );
     }
 
-    titre$ = combineLatest([this.titrePage$, this.table$, this.comptes$]).pipe(
-        map(([titrePage, table, comptes]) => {
-            // Ex. « Crédit Mutuel - Compte Chèque (Compte Commun) ».
+    titre$ = combineLatest([this.titrePage$, this.table$, this.comptes$, this.banquesAbregees$]).pipe(
+        map(([titrePage, table, comptes, banques]) => {
+            // Ex. « Crédit Mutuel - Compte Chèque (Commun) ».
             const compte = comptes?.find(compteExistant => compteExistant.id_table === table);
-            return titrePage ?? (compte ? compte.banque + " - " + compte.libelle + " (" + compte.groupe + ")" : "Compte");
+            // Groupe sans « Compte » (« Compte Perso » → « Perso ») ; téléphone : nom abrégé de la banque (ex. CMB).
+            const banque = compte ? (estTelephone() ? abregeBanque(compte.banque, banques) : compte.banque) : "";
+            const groupe = compte ? compte.groupe.replace(/^compte\s+/i, "") : "";
+            return titrePage ?? (compte ? banque + " - " + compte.libelle + " (" + groupe + ")" : "Compte");
         })
     );
 }

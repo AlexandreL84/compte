@@ -2,8 +2,8 @@
 <!-- mat-select plutôt qu'un select : la liste reste ouverte au clic sur le groupe des anciens comptes. -->
 @let comptes = (operationVarService.comptes$ | async) ?? [];
 <mat-select class="choix-compte" panelClass="liste-comptes" placeholder="-- Choisir un compte --" [ngModel]="compte" (ngModelChange)="compteChange.emit($event)">
-    <!-- Compte choisi : « Banque - Libellé » (sans l'étoile des favoris). -->
-    <mat-select-trigger>{{ libelle(comptes, compte) }}</mat-select-trigger>
+    <!-- Compte choisi : « Banque - Libellé » (banque abrégée sur téléphone, sans l'étoile des favoris). -->
+    <mat-select-trigger>{{ libelle(comptes, compte, (operationVarService.banquesAbregees$ | async) ?? []) }}</mat-select-trigger>
     <!-- Favoris en tête : libellé précisé par le groupe. Ils restent aussi dans leur groupe. -->
     @let favoris = favoris$ | async;
     @if (favoris?.length) {

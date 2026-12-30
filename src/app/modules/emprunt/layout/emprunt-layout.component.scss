@@ -7,4 +7,11 @@ h3.separation {
     display: flex;
     justify-content: space-between;
     align-items: center;
+
+    // Durée restante : à la suite du titre, sans gras.
+    .restant {
+        font-weight: normal;
+        font-size: 0.85em;
+        color: #555;
+    }
 }
