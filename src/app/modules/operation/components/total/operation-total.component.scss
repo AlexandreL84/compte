@@ -35,6 +35,12 @@
         }
     }
 }
+// Total et Solde des différés : même style que les sous-totaux du Solde.
+tr.sous-total td {
+    font-weight: bold;
+    border-top: 2px solid var(--primary);
+    background: color-mix(in srgb, var(--clair), var(--fond));
+}
 .petit-ecran {
     display: none;
 }

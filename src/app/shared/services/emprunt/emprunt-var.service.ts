@@ -11,6 +11,8 @@ export class EmpruntVarService {
     emprunts$ = new BehaviorSubject<Emprunt[] | null>(null);
     // Emprunt choisi dans le récapitulatif (null : tous).
     filtre$ = new BehaviorSubject<FiltreEmprunt | null>(null);
+    // Emprunts terminés (rien de restant dû) affichés dans le récapitulatif ; masqués par défaut.
+    afficherTermines$ = new BehaviorSubject<boolean>(false);
 
     // Valeurs déjà saisies, pour la saisie assistée.
     suggestions$: Observable<Suggestions> = this.emprunts$.pipe(

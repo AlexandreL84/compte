@@ -111,10 +111,15 @@ export class OperationResultatTableComponent {
         return utilisateurId === null ? "tous" : (utilisateurs.find(utilisateur => utilisateur.user_id === utilisateurId)?.nom ?? "");
     }
 
-    // Filtre de différé sur téléphone : bascule avec un seul utilisateur, sinon fenêtre de choix.
+    // Filtre de différé sur téléphone : avec un seul utilisateur, il est choisi directement, sinon fenêtre de choix.
+    // Filtre déjà actif : un clic le retire directement, sans passer par la fenêtre de choix.
     choisirDiffere(filtre$: BehaviorSubject<string | null>, utilisateurs: Utilisateur[], titre: string) {
+        if (filtre$.value !== null) {
+            this.choisirFiltre(filtre$, null);
+            return;
+        }
         if (utilisateurs.length === 1) {
-            this.choisirFiltre(filtre$, filtre$.value === null ? utilisateurs[0].user_id : null);
+            this.choisirFiltre(filtre$, utilisateurs[0].user_id);
             return;
         }
         this.operationActionsService.choisirUtilisateurFiltre({titre, utilisateurs, choisi: filtre$.value}).subscribe(choix => this.choisirFiltre(filtre$, choix));

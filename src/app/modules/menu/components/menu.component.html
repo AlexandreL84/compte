@@ -1,7 +1,8 @@
 <div class="menu">
     @let modification = operationVarService.modification$ | async;
     @let table = operationVarService.table$ | async;
-    <div class="sousMenu">
+    <!-- page-emprunts : sur téléphone, le choix du compte reste en haut à droite (pas d'icônes à droite sur cette page). -->
+    <div class="sousMenu" [class.page-emprunts]="!redirection">
         <!-- Opérations courantes, libellés de banque, import, pointage des différés, Virement et Ajouter : pas en consultation. -->
         @if (table && modification) {
             <button class="raccourci" matTooltip="Opérations courantes" (click)="operationActionsService.courantes()">

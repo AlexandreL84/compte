@@ -117,6 +117,73 @@ input:not([type="checkbox"]), select {
         color: #f2a600;
     }
 }
+// Interrupteurs (mat-slide-toggle) aux couleurs de l'application ; leur bouton interne ne prend pas le style des boutons ci-dessus.
+// .mat-accent : couleur par défaut des mat-slide-toggle, fixée par le thème avec ce même sélecteur.
+.mat-mdc-slide-toggle.mat-accent {
+    --mdc-switch-selected-handle-color: var(--primary);
+    --mdc-switch-selected-hover-handle-color: var(--primary);
+    --mdc-switch-selected-focus-handle-color: var(--primary);
+    --mdc-switch-selected-pressed-handle-color: var(--primary);
+    --mdc-switch-selected-track-color: color-mix(in srgb, var(--primary) 40%, white);
+    --mdc-switch-selected-hover-track-color: color-mix(in srgb, var(--primary) 40%, white);
+    --mdc-switch-selected-focus-track-color: color-mix(in srgb, var(--primary) 40%, white);
+    --mdc-switch-selected-pressed-track-color: color-mix(in srgb, var(--primary) 40%, white);
+    --mdc-switch-selected-icon-color: white;
+    // Taille réduite (comme les interrupteurs Material 2) : piste de 34 × 14 px, poignée ronde de 20 px, sans icône.
+    --mdc-switch-track-width: 34px;
+    --mdc-switch-track-height: 14px;
+    --mdc-switch-track-shape: 7px;
+    --mdc-switch-handle-shape: 10px;
+    --mat-switch-selected-handle-size: 20px;
+    --mat-switch-unselected-handle-size: 20px;
+    --mat-switch-pressed-handle-size: 20px;
+    --mat-switch-with-icon-handle-size: 20px;
+    --mat-switch-selected-handle-horizontal-margin: 0;
+    --mat-switch-selected-with-icon-handle-horizontal-margin: 0;
+    --mat-switch-selected-pressed-handle-horizontal-margin: 0;
+    --mat-switch-unselected-handle-horizontal-margin: 0;
+    --mat-switch-unselected-with-icon-handle-horizontal-margin: 0;
+    --mat-switch-unselected-pressed-handle-horizontal-margin: 0;
+    --mat-switch-track-outline-width: 0;
+    --mat-switch-selected-track-outline-width: 0;
+    --mat-switch-hidden-track-opacity: 1;
+    --mdc-switch-selected-icon-size: 0;
+    --mdc-switch-unselected-icon-size: 0;
+    // Désactivé : poignée blanche bordée de bleu clair sur piste bleu très clair ; pas de rond gris au survol ni au clic.
+    --mdc-switch-unselected-handle-color: white;
+    --mdc-switch-unselected-hover-handle-color: white;
+    --mdc-switch-unselected-focus-handle-color: white;
+    --mdc-switch-unselected-pressed-handle-color: white;
+    --mdc-switch-unselected-track-color: color-mix(in srgb, var(--primary) 20%, white);
+    --mdc-switch-unselected-hover-track-color: color-mix(in srgb, var(--primary) 20%, white);
+    --mdc-switch-unselected-focus-track-color: color-mix(in srgb, var(--primary) 20%, white);
+    --mdc-switch-unselected-pressed-track-color: color-mix(in srgb, var(--primary) 20%, white);
+    --mdc-switch-selected-hover-state-layer-opacity: 0;
+    --mdc-switch-selected-focus-state-layer-opacity: 0;
+    --mdc-switch-selected-pressed-state-layer-opacity: 0;
+    --mdc-switch-unselected-hover-state-layer-opacity: 0;
+    --mdc-switch-unselected-focus-state-layer-opacity: 0;
+    --mdc-switch-unselected-pressed-state-layer-opacity: 0;
+
+    .mdc-switch__handle::after {
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, white);
+    }
+    // Halo de survol et de focus autour de la poignée : jamais affiché.
+    .mdc-switch__ripple {
+        display: none;
+    }
+
+    button.mdc-switch {
+        min-height: 0;
+        padding: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+}
+// Menus (choix des colonnes ⋮) : fond blanc au lieu de la teinte du thème.
+.mat-mdc-menu-panel {
+    --mat-menu-container-color: white;
+}
 // Cases à cocher (mat-checkbox) aux couleurs de l'application, compactes.
 // .mat-accent : couleur par défaut des mat-checkbox, fixée par le thème avec ce même sélecteur.
 .mat-mdc-checkbox.mat-accent {
@@ -434,6 +501,16 @@ app-choix-compte {
         &::after {
             content: "";
             flex-basis: 100%;
+        }
+        // Page des emprunts : choix du compte en haut à droite, sur la ligne des icônes retour et ajout.
+        &.page-emprunts {
+            app-choix-compte {
+                order: 0;
+                margin-left: auto;
+            }
+            &::after {
+                display: none;
+            }
         }
     }
 }

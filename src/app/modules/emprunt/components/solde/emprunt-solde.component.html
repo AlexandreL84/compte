@@ -1,38 +1,44 @@
 @if (soldes$ | async; as soldes) {
     @let filtre = empruntVarService.filtre$ | async;
+    @let afficherTermines = empruntVarService.afficherTermines$ | async;
+    <!-- Téléphone : seulement Emprunt et Échéances (pas-telephone sur les autres colonnes), pour tenir dans la largeur. -->
     <table>
         <tr>
             <th rowspan="2">Emprunt</th>
             @for (colonne of colonnes; track colonne.code) {
-                <th colspan="2">{{ colonne.titre }}</th>
+                <th colspan="2" [class.pas-telephone]="colonne.code !== 'nbEcheance'">{{ colonne.titre }}</th>
             }
-            <th rowspan="2">Restant dû</th>
+            <th rowspan="2" class="pas-telephone">Restant dû</th>
         </tr>
         <tr>
             @for (colonne of colonnes; track colonne.code) {
-                <th>Payé</th>
-                <th>Total</th>
+                <th [class.pas-telephone]="colonne.code !== 'nbEcheance'">Payé</th>
+                <th [class.pas-telephone]="colonne.code !== 'nbEcheance'">Total</th>
             }
         </tr>
         @for (solde of soldes; track solde.libelle + solde.global) {
-            <!-- Clic : détail des échéances limité à cet emprunt. -->
-            <tr [class.ligne-total]="solde.global" [class.choisie]="estFiltre(solde, filtre)" matTooltip="Voir les échéances" (click)="filtrer(solde)">
-                <td>{{ solde.libelle }}</td>
-                @for (colonne of colonnes; track colonne.code) {
-                    <!-- Comme l'ancienne page : rien n'est affiché quand le total de la colonne est nul. -->
-                    <td>
-                        @if (solde.total[colonne.code]) {
-                            {{ colonne.prix ? (solde.paye[colonne.code] | currency: "EUR") : solde.paye[colonne.code] }}
-                        }
-                    </td>
-                    <td>
-                        @if (solde.total[colonne.code]) {
-                            {{ colonne.prix ? (solde.total[colonne.code] | currency: "EUR") : solde.total[colonne.code] }}
-                        }
-                    </td>
-                }
-                <td>{{ solde.restantDu | currency: "EUR" }}</td>
-            </tr>
+            <!-- Emprunts terminés masqués, sauf si l'interrupteur « Terminés » est activé. -->
+            @if (visible(solde, soldes, afficherTermines)) {
+                <!-- Clic : détail des échéances limité à cet emprunt. -->
+                <tr [class.sous-total]="solde.global" [class.choisie]="estFiltre(solde, filtre)" matTooltip="Voir les échéances" (click)="filtrer(solde)">
+                    <!-- Affichage sans le mot « Emprunt » (la ligne de banque garde son nom). -->
+                    <td>{{ solde.global ? solde.libelle : libelleSansEmprunt(solde.libelle) }}</td>
+                    @for (colonne of colonnes; track colonne.code) {
+                        <!-- Comme l'ancienne page : rien n'est affiché quand le total de la colonne est nul. -->
+                        <td [class.pas-telephone]="colonne.code !== 'nbEcheance'">
+                            @if (solde.total[colonne.code]) {
+                                {{ colonne.prix ? (solde.paye[colonne.code] | currency: "EUR") : solde.paye[colonne.code] }}
+                            }
+                        </td>
+                        <td [class.pas-telephone]="colonne.code !== 'nbEcheance'">
+                            @if (solde.total[colonne.code]) {
+                                {{ colonne.prix ? (solde.total[colonne.code] | currency: "EUR") : solde.total[colonne.code] }}
+                            }
+                        </td>
+                    }
+                    <td class="pas-telephone">{{ solde.restantDu | currency: "EUR" }}</td>
+                </tr>
+            }
         }
     </table>
 }

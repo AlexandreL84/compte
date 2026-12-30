@@ -1,7 +1,6 @@
 <h2 mat-dialog-title>{{ data.titre }}</h2>
 <mat-dialog-content class="boite">
-    <!-- Filtre en cours en fond bleu, les autres en contour. -->
-    <button type="button" [class.actif]="data.choisi === null" (click)="dialogRef.close(null)">Tous</button>
+    <!-- Pas de « Tous » : c'est le choix par défaut, rétabli par un second clic sur le filtre. Filtre en cours en fond bleu. -->
     @for (utilisateur of data.utilisateurs; track utilisateur.user_id) {
         <button type="button" [class.actif]="data.choisi === utilisateur.user_id" (click)="dialogRef.close(utilisateur.user_id)">{{ utilisateur.nom }}</button>
     }

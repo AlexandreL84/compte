@@ -2,6 +2,8 @@
 @let operations = operations$ | async;
 @let decoches = (decoches$ | async) ?? [];
 @let utilisateurs = (operationVarService.utilisateurs$ | async) ?? [];
+<!-- Colonnes masquées par le bouton ⋮ (par défaut sur téléphone : catégorie). -->
+@let masquees = (masquees$ | async) ?? [];
 <h2 mat-dialog-title>
     <div class="titre">
         <span>Pointer les différés</span>
@@ -27,24 +29,61 @@
             </table>
         }
         @if (operations.length) {
-            <p>{{ operations.length > 1 ? "Ces " + operations.length + " opérations seront pointées et sortiront" : "Cette opération sera pointée et sortira" }} du différé.</p>
+            <!-- Phrase à gauche, bouton ⋮ des colonnes affichées à droite (choix gardé sur cet appareil). -->
+            <div class="ligne-colonnes">
+                <p>{{ operations.length > 1 ? "Ces " + operations.length + " opérations seront pointées et sortiront" : "Cette opération sera pointée et sortira" }} du différé.</p>
+                <button type="button" class="colonnes" matTooltip="Colonnes affichées" [matMenuTriggerFor]="menuColonnes"><mat-icon>more_vert</mat-icon></button>
+                <mat-menu #menuColonnes="matMenu" xPosition="before">
+                    <!-- Clic dans la liste : le menu reste ouvert pour cocher plusieurs colonnes. -->
+                    <div class="choix-colonnes" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()" role="presentation">
+                        @for (colonne of colonnes; track colonne.cle) {
+                            <mat-checkbox [checked]="!masquees.includes(colonne.cle)" (change)="basculerColonne(colonne.cle, $event.checked)">{{ colonne.libelle }}</mat-checkbox>
+                        }
+                    </div>
+                </mat-menu>
+            </div>
             <table>
                 <tr>
-                    <th>Date</th>
-                    <th>Différé</th>
-                    <th>Libellé</th>
-                    <th>Catégorie</th>
-                    <th class="montant">Débit</th>
-                    <th class="montant">Crédit</th>
+                    @if (!masquees.includes("date")) {
+                        <th>Date</th>
+                    }
+                    @if (!masquees.includes("differe")) {
+                        <th class="centre">Différé</th>
+                    }
+                    @if (!masquees.includes("libelle")) {
+                        <th>Libellé</th>
+                    }
+                    @if (!masquees.includes("categorie")) {
+                        <th>Catégorie</th>
+                    }
+                    @if (!masquees.includes("debit")) {
+                        <th class="montant">Débit</th>
+                    }
+                    @if (!masquees.includes("credit")) {
+                        <th class="montant">Crédit</th>
+                    }
                 </tr>
                 @for (operation of operations; track operation.id) {
                     <tr>
-                        <td>{{ operation.date | date: "dd/MM/yyyy" }}</td>
-                        <td>{{ initiale(operation.differe) }}</td>
-                        <td>{{ operation.libelle }}</td>
-                        <td>{{ operation.categorie }}</td>
-                        <td class="montant">{{ operation.debit | currency: "EUR" }}</td>
-                        <td class="montant">{{ operation.credit | currency: "EUR" }}</td>
+                        @if (!masquees.includes("date")) {
+                            <td>{{ operation.date | date: "dd/MM/yyyy" }}</td>
+                        }
+                        @if (!masquees.includes("differe")) {
+                            <td class="centre">{{ initiale(operation.differe) }}</td>
+                        }
+                        <!-- Téléphone : libellé et catégorie réduits à 15 caractères (texte entier dans l'infobulle). -->
+                        @if (!masquees.includes("libelle")) {
+                            <td [matTooltip]="(operation.libelle ?? '').length > longueurTexte ? operation.libelle : ''">{{ operation.libelle | reduireChaine: longueurTexte }}</td>
+                        }
+                        @if (!masquees.includes("categorie")) {
+                            <td [matTooltip]="(operation.categorie ?? '').length > longueurTexte ? operation.categorie : ''">{{ operation.categorie | reduireChaine: longueurTexte }}</td>
+                        }
+                        @if (!masquees.includes("debit")) {
+                            <td class="montant">{{ operation.debit | currency: "EUR" }}</td>
+                        }
+                        @if (!masquees.includes("credit")) {
+                            <td class="montant">{{ operation.credit | currency: "EUR" }}</td>
+                        }
                     </tr>
                 }
             </table>

@@ -1,24 +1,46 @@
 import {CommonModule} from "@angular/common";
 import {Component, Inject} from "@angular/core";
-import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from "@angular/material/dialog";
+import {MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef} from "@angular/material/dialog";
+import {MatIconModule} from "@angular/material/icon";
+import {MatMenuModule} from "@angular/material/menu";
 import {MatProgressSpinnerModule} from "@angular/material/progress-spinner";
 import {MatCheckboxModule} from "@angular/material/checkbox";
-import {BehaviorSubject, combineLatest, first, map, Observable} from "rxjs";
+import {MatTooltipModule} from "@angular/material/tooltip";
+import {BehaviorSubject, combineLatest, filter, first, map, Observable, switchMap} from "rxjs";
+import {CleColonneDiffere, ColonneTableau} from "../../../../model/colonne-tableau.model";
+import {ConfirmationData} from "../../../../model/confirmation-data.model";
 import {Operation} from "../../../../model/operation.model";
 import {OperationDialogData} from "../../../../model/operation-dialog-data.model";
 import {TotalUtilisateur} from "../../../../model/total-utilisateur.model";
+import {ConfirmationComponent} from "../../../../shared/components/confirmation/confirmation.component";
+import {ReduireChainePipe} from "../../../../shared/pipes/reduire-chaine.pipe";
 import {CompteService} from "../../../../shared/services/compte.service";
+import {basculerColonneMasquee, chargerColonnesMasquees, enregistrerColonnesMasquees, estTelephone} from "../../../../shared/utils/colonnes";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
+
+const CLE_COLONNES = "compte.colonnesMasqueesDifferes";
 
 // Confirmation avant de pointer toutes les opérations en différé du compte : liste, total, total par utilisateur.
 @Component({
     standalone: true,
-    imports: [CommonModule, MatCheckboxModule, MatDialogModule, MatProgressSpinnerModule],
+    imports: [CommonModule, MatCheckboxModule, MatDialogModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, MatTooltipModule, ReduireChainePipe],
     selector: "app-operation-pointer-differes",
     templateUrl: "./operation-pointer-differes.component.html",
     styleUrl: "./operation-pointer-differes.component.scss",
 })
 export class OperationPointerDifferesComponent {
+    // Téléphone : libellé et catégorie réduits à 15 caractères (texte entier dans l'infobulle) ; pas de réduction sur grand écran.
+    readonly longueurTexte = estTelephone() ? 15 : Number.MAX_SAFE_INTEGER;
+    readonly colonnes: ColonneTableau<CleColonneDiffere>[] = [
+        {cle: "date", libelle: "Date"},
+        {cle: "differe", libelle: "Différé"},
+        {cle: "libelle", libelle: "Libellé"},
+        {cle: "categorie", libelle: "Catégorie"},
+        {cle: "debit", libelle: "Débit"},
+        {cle: "credit", libelle: "Crédit"},
+    ];
+    // Colonnes masquées, gardées sur cet appareil ; par défaut sur téléphone : catégorie.
+    masquees$ = new BehaviorSubject<CleColonneDiffere[]>(chargerColonnesMasquees<CleColonneDiffere>(CLE_COLONNES, ["categorie"]));
     // Toutes les opérations en différé du compte, puis celles des utilisateurs cochés.
     toutes$: Observable<Operation[]>;
     operations$: Observable<Operation[]>;
@@ -30,6 +52,7 @@ export class OperationPointerDifferesComponent {
     constructor(
         @Inject(MAT_DIALOG_DATA) public data: OperationDialogData,
         private dialogRef: MatDialogRef<OperationPointerDifferesComponent>,
+        private dialog: MatDialog,
         private compteService: CompteService,
         public operationVarService: OperationVarService
     ) {
@@ -62,14 +85,37 @@ export class OperationPointerDifferesComponent {
         this.decoches$.next(coche ? decoches : decoches.concat(userId));
     }
 
+    basculerColonne(cle: CleColonneDiffere, visible: boolean) {
+        this.masquees$.next(basculerColonneMasquee(this.masquees$.value, cle, visible));
+        enregistrerColonnesMasquees(CLE_COLONNES, this.masquees$.value);
+    }
+
+    // Confirmation (nombre d'opérations et total) avant de pointer.
     pointer(operations: Operation[]) {
-        this.enCours = true;
-        this.compteService
-            .pointerDifferes(
-                this.data.table,
-                operations.map(operation => operation.id!)
+        const nombre = operations.length > 1 ? operations.length + " opérations" : "l'opération";
+        const total = new Intl.NumberFormat("fr-FR", {style: "currency", currency: "EUR"}).format(this.total(operations));
+        this.dialog
+            .open<ConfirmationComponent, ConfirmationData, boolean>(ConfirmationComponent, {
+                data: {
+                    titre: "Pointer les différés",
+                    message: "Pointer " + nombre + " (" + total + ") ? " + (operations.length > 1 ? "Elles sortiront" : "Elle sortira") + " du différé.",
+                    bouton: "Pointer",
+                },
+                width: "400px",
+                maxWidth: "95vw",
+            })
+            .afterClosed()
+            .pipe(
+                filter(Boolean),
+                switchMap(() => {
+                    this.enCours = true;
+                    return this.compteService.pointerDifferes(
+                        this.data.table,
+                        operations.map(operation => operation.id!)
+                    );
+                }),
+                first()
             )
-            .pipe(first())
             .subscribe({
                 next: () => this.dialogRef.close(true),
                 error: () => {

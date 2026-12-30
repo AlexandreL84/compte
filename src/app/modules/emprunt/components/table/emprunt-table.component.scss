@@ -10,15 +10,41 @@
     font-weight: bold;
     color: var(--primary);
 }
-button.raccourci {
+// Bouton ⋮ des colonnes affichées : collé au bord droit du tableau.
+button.colonnes {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: 0 8px;
+    min-height: 32px;
+    margin-right: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--primary);
 }
-.ligne-total td {
+// Liste des colonnes dans le menu ⋮.
+.choix-colonnes {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 12px;
+}
+// Cellule cliquable : ouvre la modification de l'échéance.
+td.ouvrable {
+    cursor: pointer;
+}
+.centre {
+    text-align: center;
+}
+// Réinitialiser : icône seule, comme les autres icônes de la page.
+mat-icon.reinitialiser {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+}
+// Totaux : même style que les sous-totaux du Solde (fond à mi-chemin entre --clair et --fond, même sur une ligne paire).
+tr.sous-total td {
     font-weight: bold;
     border-top: 2px solid var(--primary);
+    background: color-mix(in srgb, var(--clair), var(--fond));
 }
 .pagination {
     display: flex;
@@ -53,4 +79,43 @@ mat-icon.icone {
     height: 20px;
     color: var(--primary);
     cursor: pointer;
+}
+// Téléphone : tableau resserré pour tenir dans la largeur de l'écran (pas de défilement horizontal).
+@media (max-width: 600px) {
+    // Filtres en petite police.
+    .actions {
+        font-size: 11px;
+
+        select {
+            font-size: 11px;
+        }
+    }
+    table {
+        font-size: 11px;
+
+        th,
+        td {
+            padding: 5px 1px;
+            white-space: normal;
+        }
+        th {
+            font-size: 10px;
+        }
+        // Libellés sans espace : coupés au besoin plutôt que d'élargir le tableau (montants entiers).
+        td.texte {
+            overflow-wrap: anywhere;
+        }
+    }
+    button.pointe {
+        min-width: 0;
+    }
+    button.pointe mat-icon,
+    mat-icon.icone {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+    }
+    td.icone {
+        width: auto;
+    }
 }

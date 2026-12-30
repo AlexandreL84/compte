@@ -20,9 +20,11 @@
         }
     }
 }
-.ligne-total td {
+// Totaux : même style que les sous-totaux du Solde (fond à mi-chemin entre --clair et --fond, même sur une ligne paire).
+tr.sous-total td {
     font-weight: bold;
     border-top: 2px solid var(--primary);
+    background: color-mix(in srgb, var(--clair), var(--fond));
 }
 .pagination {
     display: flex;
@@ -126,7 +128,7 @@ button.filtre-icone.colonnes {
     flex-direction: column;
     padding: 4px 12px;
 }
-// Filtre de différé sur téléphone : icône bleue, fond bleu quand le filtre est actif.
+// Filtres en icônes sur téléphone (et bouton ⋮) : bleu foncé ; filtre inactif en bleu clair, comme les icônes du tableau.
 button.filtre-icone {
     align-items: center;
     justify-content: center;
@@ -136,9 +138,8 @@ button.filtre-icone {
     box-shadow: none;
     color: var(--primary);
 
-    &.actif {
-        background: var(--primary);
-        color: white;
+    &.inactif {
+        color: color-mix(in srgb, var(--primary) 35%, white);
     }
 }
 // Téléphone : sans commentaire, tableau resserré pour tenir dans la largeur de l'écran (pas de défilement horizontal).
@@ -195,13 +196,23 @@ button.filtre-icone {
     td.icone {
         width: auto;
     }
+    // Tous les filtres sur une seule ligne, même sur un écran étroit.
     .filtres {
-        flex-wrap: wrap;
-        gap: 10px;
+        flex-wrap: nowrap;
+        gap: 8px;
+        // Filtres en petite police.
+        font-size: 11px;
 
-        // Recherche réduite : elle tient sur la ligne des autres filtres, avec le bouton ⋮.
+        select,
+        input {
+            font-size: 11px;
+        }
+
+        // Recherche : prend la place restante (120px au plus), jamais plus, pour rester sur la ligne des autres filtres.
         .filtre {
-            width: 120px;
+            flex: 0 1 120px;
+            width: auto;
+            min-width: 0;
 
             // Sans cela, le champ garde sa largeur par défaut et dépasse.
             input {

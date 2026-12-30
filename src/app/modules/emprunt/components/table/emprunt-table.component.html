@@ -3,9 +3,12 @@
     <!-- Pointer / Modifier / Supprimer : pas en consultation (Ajouter est dans le menu). -->
     @let modification = operationVarService.modification$ | async;
     @let filtre = empruntVarService.filtre$ | async;
+    @let annee = annee$ | async;
+    <!-- Colonnes masquées par le bouton ⋮ (par défaut sur téléphone : compte, catégorie, amortissement, intérêts, assurances, modifier). -->
+    @let masquees = (masquees$ | async) ?? [];
     <div class="actions">
         @if (filtre) {
-            <span class="filtre">{{ filtre.libelle ?? filtre.banque + " (tous les emprunts)" }}</span>
+            <span class="filtre">{{ filtre.libelle ? libelleSansEmprunt(filtre.libelle) : filtre.banque + " (tous les emprunts)" }}</span>
         }
         <select matTooltip="Année" [ngModel]="annee$ | async" (ngModelChange)="choisirAnnee($event)">
             <option [ngValue]="null">Toutes les années</option>
@@ -13,79 +16,155 @@
                 <option [ngValue]="annee">{{ annee }}</option>
             }
         </select>
-        <button class="raccourci" matTooltip="Réinitialiser (année en cours, tous les emprunts)" (click)="reinitialiser()">
-            <mat-icon>refresh</mat-icon>
-        </button>
+        <!-- Seulement sans année choisie (« Toutes les années », ou après un clic dans le récapitulatif) : retour à l'année en cours. -->
+        @if (annee === null) {
+            <mat-icon matTooltip="Réinitialiser (année en cours, tous les emprunts)" class="icone reinitialiser" role="button" tabindex="0" (click)="reinitialiser()" (keydown.enter)="reinitialiser()"
+                >refresh</mat-icon
+            >
+        }
+        <!-- Colonnes affichées : choix gardé sur cet appareil. -->
+        <button class="colonnes" matTooltip="Colonnes affichées" [matMenuTriggerFor]="menuColonnes"><mat-icon>more_vert</mat-icon></button>
+        <mat-menu #menuColonnes="matMenu" xPosition="before">
+            <!-- Clic dans la liste : le menu reste ouvert pour cocher plusieurs colonnes. -->
+            <div class="choix-colonnes" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()" role="presentation">
+                @for (colonne of colonnes; track colonne.cle) {
+                    <mat-checkbox [checked]="!masquees.includes(colonne.cle)" (change)="basculerColonne(colonne.cle, $event.checked)">{{ colonne.libelle }}</mat-checkbox>
+                }
+            </div>
+        </mat-menu>
     </div>
     <table>
         <tr>
-            <th>Date</th>
-            <th>Compte</th>
-            <th>Libellé</th>
-            <th>Catégorie</th>
-            <th>Crédit</th>
-            <th>Amortissement</th>
-            <th>Intérêts</th>
-            <th>Assurances</th>
-            <th>Vérifié</th>
-            <th></th>
-            <th></th>
+            @if (!masquees.includes("date")) {
+                <th>Date</th>
+            }
+            @if (!masquees.includes("compte")) {
+                <th>Compte</th>
+            }
+            @if (!masquees.includes("libelle")) {
+                <th>Libellé</th>
+            }
+            @if (!masquees.includes("categorie")) {
+                <th>Catégorie</th>
+            }
+            @if (!masquees.includes("credit")) {
+                <th>Crédit</th>
+            }
+            @if (!masquees.includes("amortissement")) {
+                <th>Amortissement</th>
+            }
+            @if (!masquees.includes("interet")) {
+                <th>Intérêts</th>
+            }
+            @if (!masquees.includes("assurances")) {
+                <th>Assurances</th>
+            }
+            @if (!masquees.includes("verifie")) {
+                <th class="centre">Vérifié</th>
+            }
+            @if (!masquees.includes("modifier")) {
+                <th></th>
+            }
+            @if (!masquees.includes("supprimer")) {
+                <th></th>
+            }
         </tr>
         @for (emprunt of resultat.emprunts; track emprunt.id) {
+            <!-- Clic sur la ligne (hors Vérifié et icônes) : modification de l'échéance, comme dans les autres tableaux. -->
             <tr>
-                <td>{{ emprunt.date | date: "dd/MM/yyyy" }}</td>
-                <td>{{ nomCompte(comptes, emprunt.compte_id) }}</td>
-                <td>{{ emprunt.libelle }}</td>
-                <td>{{ emprunt.categorie }}</td>
-                <td>{{ emprunt.credit | currency: "EUR" }}</td>
-                <td>{{ emprunt.amortissement | currency: "EUR" }}</td>
-                <td>{{ emprunt.interet | currency: "EUR" }}</td>
-                <td>{{ emprunt.assurances | currency: "EUR" }}</td>
-                <td>
-                    <!-- Infobulle sur un span : un bouton désactivé ne reçoit pas le survol. -->
-                    <span [matTooltip]="!emprunt.operation_id ? 'Ligne absente du compte : l\'ajouter depuis les opérations courantes' : emprunt.verif ? 'Dépointer' : 'Pointer'">
-                        <!-- Comme la colonne Pointée des comptes : rond plein si vérifiée, contour sinon. -->
-                        <button class="pointe" (click)="empruntActionsService.verifier(emprunt)" [disabled]="!emprunt.operation_id || !modification">
-                            <mat-icon>{{ emprunt.verif ? "check_circle" : "check_circle_outline" }}</mat-icon>
-                        </button>
-                    </span>
-                </td>
-                <td class="icone">
-                    @if (modification) {
-                        <mat-icon
-                            matTooltip="Modifier"
-                            class="icone"
-                            role="button"
-                            tabindex="0"
-                            (click)="empruntActionsService.modifier(emprunt)"
-                            (keydown.enter)="empruntActionsService.modifier(emprunt)"
-                            >edit</mat-icon
-                        >
-                    }
-                </td>
-                <td class="icone">
-                    @if (modification) {
-                        <mat-icon
-                            matTooltip="Supprimer"
-                            class="icone"
-                            role="button"
-                            tabindex="0"
-                            (click)="empruntActionsService.supprimer(emprunt)"
-                            (keydown.enter)="empruntActionsService.supprimer(emprunt)"
-                            >delete</mat-icon
-                        >
-                    }
-                </td>
+                @if (!masquees.includes("date")) {
+                    <!-- Téléphone : sans l'année quand une année est choisie dans le filtre. -->
+                    <td [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">
+                        {{ emprunt.date | date: (telephone && annee !== null ? "dd/MM" : "dd/MM/yyyy") }}
+                    </td>
+                }
+                @if (!masquees.includes("compte")) {
+                    <td class="texte" [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ nomCompte(comptes, emprunt.compte_id) }}</td>
+                }
+                @if (!masquees.includes("libelle")) {
+                    <td class="texte" [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ libelleSansEmprunt(emprunt.libelle) }}</td>
+                }
+                @if (!masquees.includes("categorie")) {
+                    <td class="texte" [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ emprunt.categorie }}</td>
+                }
+                @if (!masquees.includes("credit")) {
+                    <td [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ emprunt.credit | currency: "EUR" }}</td>
+                }
+                @if (!masquees.includes("amortissement")) {
+                    <td [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ emprunt.amortissement | currency: "EUR" }}</td>
+                }
+                @if (!masquees.includes("interet")) {
+                    <td [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ emprunt.interet | currency: "EUR" }}</td>
+                }
+                @if (!masquees.includes("assurances")) {
+                    <td [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ emprunt.assurances | currency: "EUR" }}</td>
+                }
+                @if (!masquees.includes("verifie")) {
+                    <td class="centre">
+                        <!-- Infobulle sur un span : un bouton désactivé ne reçoit pas le survol. -->
+                        <span [matTooltip]="!emprunt.operation_id ? 'Ligne absente du compte : l\'ajouter depuis les opérations courantes' : emprunt.verif ? 'Dépointer' : 'Pointer'">
+                            <!-- Comme la colonne Pointée des comptes : rond plein si vérifiée, contour sinon. -->
+                            <button class="pointe" (click)="empruntActionsService.verifier(emprunt)" [disabled]="!emprunt.operation_id || !modification">
+                                <mat-icon>{{ emprunt.verif ? "check_circle" : "check_circle_outline" }}</mat-icon>
+                            </button>
+                        </span>
+                    </td>
+                }
+                @if (!masquees.includes("modifier")) {
+                    <td class="icone">
+                        @if (modification) {
+                            <mat-icon
+                                matTooltip="Modifier"
+                                class="icone"
+                                role="button"
+                                tabindex="0"
+                                (click)="empruntActionsService.modifier(emprunt)"
+                                (keydown.enter)="empruntActionsService.modifier(emprunt)"
+                                >edit</mat-icon
+                            >
+                        }
+                    </td>
+                }
+                @if (!masquees.includes("supprimer")) {
+                    <td class="icone">
+                        @if (modification) {
+                            <mat-icon
+                                matTooltip="Supprimer"
+                                class="icone"
+                                role="button"
+                                tabindex="0"
+                                (click)="empruntActionsService.supprimer(emprunt)"
+                                (keydown.enter)="empruntActionsService.supprimer(emprunt)"
+                                >delete</mat-icon
+                            >
+                        }
+                    </td>
+                }
             </tr>
         }
         <!-- Totaux de toutes les échéances affichées par le filtre (toutes pages). -->
-        <tr class="ligne-total">
-            <td colspan="4">{{ resultat.nombre }} {{ resultat.nombre > 1 ? "échéances" : "échéance" }}</td>
-            <td>{{ resultat.totaux.echeance | currency: "EUR" }}</td>
-            <td>{{ resultat.totaux.amortissement | currency: "EUR" }}</td>
-            <td>{{ resultat.totaux.interet | currency: "EUR" }}</td>
-            <td>{{ resultat.totaux.assurances | currency: "EUR" }}</td>
-            <td colspan="3"></td>
+        <!-- Fusions calculées selon les colonnes affichées, pour que les totaux restent sous leur colonne. -->
+        @let avantMontants = visibles(masquees, ["date", "compte", "libelle", "categorie"]);
+        @let apresMontants = visibles(masquees, ["verifie", "modifier", "supprimer"]);
+        <tr class="sous-total">
+            @if (avantMontants) {
+                <td [attr.colspan]="avantMontants">{{ resultat.nombre }} {{ resultat.nombre > 1 ? "échéances" : "échéance" }}</td>
+            }
+            @if (!masquees.includes("credit")) {
+                <td>{{ resultat.totaux.echeance | currency: "EUR" }}</td>
+            }
+            @if (!masquees.includes("amortissement")) {
+                <td>{{ resultat.totaux.amortissement | currency: "EUR" }}</td>
+            }
+            @if (!masquees.includes("interet")) {
+                <td>{{ resultat.totaux.interet | currency: "EUR" }}</td>
+            }
+            @if (!masquees.includes("assurances")) {
+                <td>{{ resultat.totaux.assurances | currency: "EUR" }}</td>
+            }
+            @if (apresMontants) {
+                <td [attr.colspan]="apresMontants"></td>
+            }
         </tr>
     </table>
     <div class="pagination">

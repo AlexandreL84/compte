@@ -12,7 +12,7 @@
         <button type="button" class="colonnes" matTooltip="Colonnes affichées" [matMenuTriggerFor]="menuColonnes"><mat-icon>more_vert</mat-icon></button>
         <mat-menu #menuColonnes="matMenu" xPosition="before">
             <!-- Clic dans la liste : le menu reste ouvert pour cocher plusieurs colonnes. -->
-            <div class="choix-colonnes" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
+            <div class="choix-colonnes" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()" role="presentation">
                 @for (colonne of colonnes; track colonne.cle) {
                     <mat-checkbox [checked]="!masquees.includes(colonne.cle)" (change)="basculerColonne(colonne.cle, $event.checked)">{{ colonne.libelle }}</mat-checkbox>
                 }

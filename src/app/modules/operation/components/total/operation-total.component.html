@@ -58,7 +58,7 @@
                             </tr>
                         }
                     }
-                    <tr>
+                    <tr class="sous-total">
                         @if (plusieurs) {
                             <td class="grand-ecran"><strong>Total</strong></td>
                         }
@@ -77,7 +77,7 @@
                         }
                     </tr>
                     <!-- Téléphone : soldes après différé et après différé mois suivant, sous les colonnes correspondantes. -->
-                    <tr class="petit-ecran">
+                    <tr class="petit-ecran sous-total">
                         <td><strong>Solde</strong></td>
                         @if (colonneDiffere) {
                             <td [class.solde-negatif]="soldes.apresDiffere < 0">

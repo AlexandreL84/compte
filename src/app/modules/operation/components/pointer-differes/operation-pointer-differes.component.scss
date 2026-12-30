@@ -12,6 +12,34 @@
 .montant {
     text-align: right;
 }
+.centre {
+    text-align: center;
+}
+// Phrase à gauche, bouton ⋮ des colonnes affichées à droite.
+.ligne-colonnes {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    // width et margin : annule le style global des boutons de .boite (pleine largeur).
+    button.colonnes {
+        display: inline-flex;
+        align-items: center;
+        width: auto;
+        min-height: 32px;
+        margin: 0 0 0 auto;
+        padding: 0 4px;
+        background: transparent;
+        box-shadow: none;
+        color: var(--primary);
+    }
+}
+// Liste des colonnes dans le menu ⋮.
+.choix-colonnes {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 12px;
+}
 // Totaux par utilisateur, avant la liste.
 table.totaux {
     width: auto;
@@ -34,4 +62,15 @@ mat-dialog-actions {
 table th,
 table td {
     white-space: nowrap;
+}
+// Téléphone : tableau resserré pour tenir dans la largeur de la fenêtre, sans défilement horizontal.
+@media (max-width: 600px) {
+    table:not(.totaux) {
+        font-size: 12px;
+
+        th,
+        td {
+            padding: 4px 3px;
+        }
+    }
 }

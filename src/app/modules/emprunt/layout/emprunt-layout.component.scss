@@ -1,6 +1,10 @@
-// Séparation entre le récapitulatif et le détail des échéances.
+// Espace entre le récapitulatif et le détail des échéances.
 h3.separation {
     margin-top: 30px;
-    padding-top: 20px;
-    border-top: 2px solid var(--primary);
+}
+// Titre du récapitulatif à gauche, interrupteur des emprunts terminés à droite.
+.titre-recap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }

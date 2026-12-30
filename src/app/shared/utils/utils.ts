@@ -61,3 +61,10 @@ export const analyserReleve = (texte: string): LigneImport[] => {
 
 // Libellé lisible par défaut : sans le préfixe « CARTE aaaammjj » des paiements par carte.
 export const libelleSansPrefixe = (libelleBanque: string): string => libelleBanque.replace(/^CARTE\s+\d{8}\s+/i, "").trim();
+
+// Affichage d'un libellé d'emprunt sans le mot « Emprunt », inutile sur la page des emprunts (« Emprunt maison » → « Maison »).
+// Le libellé enregistré ne change pas ; s'il ne reste rien, le libellé est affiché tel quel.
+export const libelleSansEmprunt = (libelle: string | null | undefined): string => {
+    const reste = (libelle ?? "").replace(/\bemprunts?\b\s*[-:]?\s*/gi, "").trim();
+    return reste ? reste.charAt(0).toUpperCase() + reste.slice(1) : (libelle ?? "");
+};

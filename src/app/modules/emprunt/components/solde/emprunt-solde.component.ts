@@ -6,6 +6,7 @@ import {FiltreEmprunt} from "../../../../model/filtre-emprunt.model";
 import {SoldeEmprunt, TotauxEmprunt} from "../../../../model/solde-emprunt.model";
 import {EmpruntVarService} from "../../../../shared/services/emprunt/emprunt-var.service";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
+import {libelleSansEmprunt} from "../../../../shared/utils/utils";
 
 @Component({
     selector: "app-emprunt-solde",
@@ -21,6 +22,7 @@ export class EmpruntSoldeComponent {
         {code: "amortissement", titre: "Amortissement", prix: true},
     ];
     soldes$: Observable<SoldeEmprunt[]>;
+    readonly libelleSansEmprunt = libelleSansEmprunt;
 
     constructor(
         public empruntVarService: EmpruntVarService,
@@ -30,6 +32,15 @@ export class EmpruntSoldeComponent {
             filter((valeurs): valeurs is [Emprunt[], Compte[]] => !!valeurs[0] && !!valeurs[1]),
             map(([emprunts, comptes]) => this.construire(emprunts, comptes))
         );
+    }
+
+    // Emprunts terminés masqués (par défaut) : un emprunt sans restant dû est caché, et la ligne de sa banque si tous ses emprunts le sont.
+    visible(solde: SoldeEmprunt, soldes: SoldeEmprunt[], afficherTermines: boolean | null) {
+        if (afficherTermines) {
+            return true;
+        }
+        const enCours = (ligne: SoldeEmprunt) => ligne.restantDu > 0.005;
+        return solde.global ? soldes.some(ligne => !ligne.global && ligne.banque === solde.banque && enCours(ligne)) : enCours(solde);
     }
 
     // Par banque : une ligne par emprunt (même libellé), puis la ligne globale de la banque.

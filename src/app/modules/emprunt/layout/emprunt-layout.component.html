@@ -1,8 +1,14 @@
 <app-menu [redirection]="false" />
 <div class="contenu">
-    <h3>Récapitulatif</h3>
+    <!-- Interrupteur à droite du titre pour afficher les emprunts terminés (masqués par défaut). -->
+    <div class="titre-recap">
+        <h3>Récapitulatif</h3>
+        <mat-slide-toggle hideIcon disableRipple [checked]="(empruntVarService.afficherTermines$ | async) ?? false" (change)="empruntVarService.afficherTermines$.next($event.checked)"
+            >Terminés</mat-slide-toggle
+        >
+    </div>
     <app-emprunt-solde />
-    <!-- Séparation entre le récapitulatif et le détail. -->
+    <!-- Espace entre le récapitulatif et le détail. -->
     <h3 class="separation">Détail échéances</h3>
     <app-emprunt-table />
 </div>

@@ -1,6 +1,7 @@
 import {Component} from "@angular/core";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {BehaviorSubject, combineLatest, filter, map, Observable} from "rxjs";
+import {CleColonneEmprunt, ColonneTableau} from "../../../../model/colonne-tableau.model";
 import {Compte} from "../../../../model/compte.model";
 import {Emprunt} from "../../../../model/emprunt.model";
 import {FiltreEmprunt} from "../../../../model/filtre-emprunt.model";
@@ -9,7 +10,11 @@ import {TotauxEmprunt} from "../../../../model/solde-emprunt.model";
 import {EmpruntActionsService} from "../../../../shared/services/emprunt/emprunt-actions.service";
 import {EmpruntVarService} from "../../../../shared/services/emprunt/emprunt-var.service";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
-import {isNotNullOrUndefined} from "../../../../shared/utils/utils";
+import {basculerColonneMasquee, chargerColonnesMasquees, enregistrerColonnesMasquees, estTelephone} from "../../../../shared/utils/colonnes";
+import {isNotNullOrUndefined, libelleSansEmprunt} from "../../../../shared/utils/utils";
+
+// Nouvelle clé à chaque changement des choix par défaut, pour qu'ils s'appliquent sur un téléphone déjà utilisé.
+const CLE_COLONNES = "compte.colonnesMasqueesEcheancesV3";
 
 @Component({
     selector: "app-emprunt-table",
@@ -18,6 +23,26 @@ import {isNotNullOrUndefined} from "../../../../shared/utils/utils";
 })
 export class EmpruntTableComponent {
     readonly taille = 20;
+    // Téléphone : date sans l'année quand une année est choisie dans le filtre.
+    readonly telephone = estTelephone();
+    // Libellés affichés sans le mot « Emprunt ».
+    readonly libelleSansEmprunt = libelleSansEmprunt;
+    readonly colonnes: ColonneTableau<CleColonneEmprunt>[] = [
+        {cle: "date", libelle: "Date"},
+        {cle: "compte", libelle: "Compte"},
+        {cle: "libelle", libelle: "Libellé"},
+        {cle: "categorie", libelle: "Catégorie"},
+        {cle: "credit", libelle: "Crédit"},
+        {cle: "amortissement", libelle: "Amortissement"},
+        {cle: "interet", libelle: "Intérêts"},
+        {cle: "assurances", libelle: "Assurances"},
+        {cle: "verifie", libelle: "Vérifié"},
+        {cle: "modifier", libelle: "Modifier"},
+        {cle: "supprimer", libelle: "Supprimer"},
+    ];
+    // Colonnes masquées, gardées sur cet appareil ; par défaut sur téléphone : compte, catégorie, amortissement, intérêts, assurances
+    // et modifier (un clic sur la ligne modifie).
+    masquees$ = new BehaviorSubject<CleColonneEmprunt[]>(chargerColonnesMasquees<CleColonneEmprunt>(CLE_COLONNES, ["compte", "categorie", "amortissement", "interet", "assurances", "modifier"]));
 
     page$ = new BehaviorSubject<number>(0);
     // Par défaut, l'année en cours ; null : toutes les années.
@@ -46,6 +71,16 @@ export class EmpruntTableComponent {
         );
         // Emprunt choisi dans le récapitulatif : toutes ses échéances, quelle que soit l'année.
         empruntVarService.filtre$.pipe(filter(isNotNullOrUndefined), takeUntilDestroyed()).subscribe(() => this.choisirAnnee(null));
+    }
+
+    basculerColonne(cle: CleColonneEmprunt, visible: boolean) {
+        this.masquees$.next(basculerColonneMasquee(this.masquees$.value, cle, visible));
+        enregistrerColonnesMasquees(CLE_COLONNES, this.masquees$.value);
+    }
+
+    // Ligne Total : nombre de colonnes visibles parmi celles fusionnées.
+    visibles(masquees: CleColonneEmprunt[], cles: CleColonneEmprunt[]) {
+        return cles.filter(cle => !masquees.includes(cle)).length;
     }
 
     choisirAnnee(annee: number | null) {

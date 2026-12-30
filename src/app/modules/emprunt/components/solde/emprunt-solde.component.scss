@@ -1,6 +1,10 @@
-.ligne-total td {
+// Totaux par banque : même style que les sous-totaux du Solde (fond à mi-chemin entre --clair et --fond, même sur une ligne paire),
+// avec un trait en bas en plus ; trait du haut plus fin (1px).
+tr.sous-total td {
     font-weight: bold;
+    border-top: 1px solid var(--primary);
     border-bottom: 2px solid var(--primary);
+    background: color-mix(in srgb, var(--clair), var(--fond));
 }
 tr:has(td) {
     cursor: pointer;
@@ -12,4 +16,16 @@ tr.choisie td {
 th,
 td {
     text-align: center;
+}
+// Téléphone : seulement Emprunt et Échéances (payées / total).
+@media (max-width: 600px) {
+    .pas-telephone {
+        display: none;
+    }
+    // Police réduite : tout le récapitulatif visible d'un coup d'œil.
+    th,
+    td {
+        font-size: 12px;
+        padding: 4px 3px;
+    }
 }

@@ -12,7 +12,7 @@ import {OperationVarService} from "../../../shared/services/operation/operation-
 export class EmpruntLayoutComponent implements OnDestroy {
     constructor(
         empruntActionsService: EmpruntActionsService,
-        empruntVarService: EmpruntVarService,
+        public empruntVarService: EmpruntVarService,
         operationActionsService: OperationActionsService,
         private operationVarService: OperationVarService
     ) {

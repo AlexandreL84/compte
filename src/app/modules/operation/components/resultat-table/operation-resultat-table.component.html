@@ -7,16 +7,24 @@
             }
         </select>
         @let utilisateurs = (operationVarService.utilisateurs$ | async) ?? [];
-        <!-- Téléphone : case sans libellé (le nom est dans l'infobulle). -->
-        <div class="form-input" matTooltip="Pointées">
+        <!-- Téléphone : icônes comme dans le tableau, en bleu foncé si le filtre est actif, en bleu clair sinon. -->
+        @let verif = verif$ | async;
+        <button
+            class="filtre-icone petit-ecran"
+            [class.inactif]="verif !== true"
+            [matTooltip]="verif === true ? 'Pointées : oui' : 'Pointées : toutes'"
+            (click)="choisirFiltre(verif$, verif === true ? null : true)">
+            <mat-icon>{{ verif === true ? "check_circle" : "check_circle_outline" }}</mat-icon>
+        </button>
+        <div class="form-input grand-ecran" matTooltip="Pointées">
             <mat-checkbox [ngModel]="(verif$ | async) === true" (ngModelChange)="choisirFiltre(verif$, $event ? true : null)"><span class="grand-ecran">Pointées</span></mat-checkbox>
         </div>
         <!-- Différés : une case avec un seul utilisateur, sinon le choix de l'utilisateur. -->
-        <!-- Téléphone : icônes du tableau, en fond bleu quand le filtre est actif ; plusieurs utilisateurs : fenêtre de choix. -->
+        <!-- Téléphone : icônes du tableau, en bleu clair sans filtre ; plusieurs utilisateurs : fenêtre de choix. -->
         @if (avecDiffere$ | async) {
             <button
                 class="filtre-icone petit-ecran"
-                [class.actif]="(differe$ | async) !== null"
+                [class.inactif]="(differe$ | async) === null"
                 [matTooltip]="'Différé : ' + nomFiltre(differe$ | async, utilisateurs)"
                 (click)="choisirDiffere(differe$, utilisateurs, 'Différé')">
                 <mat-icon svgIcon="clock_loader_20" />
@@ -37,7 +45,7 @@
         @if (avecSuivant$ | async) {
             <button
                 class="filtre-icone petit-ecran"
-                [class.actif]="(suivant$ | async) !== null"
+                [class.inactif]="(suivant$ | async) === null"
                 [matTooltip]="'Différé mois suivant : ' + nomFiltre(suivant$ | async, utilisateurs)"
                 (click)="choisirDiffere(suivant$, utilisateurs, 'Différé mois suivant')">
                 <mat-icon svgIcon="clock_loader_60" />
@@ -64,7 +72,7 @@
         <button class="filtre-icone colonnes" matTooltip="Colonnes affichées" [matMenuTriggerFor]="menuColonnes"><mat-icon>more_vert</mat-icon></button>
         <mat-menu #menuColonnes="matMenu" xPosition="before">
             <!-- Clic dans la liste : le menu reste ouvert pour cocher plusieurs colonnes. -->
-            <div class="choix-colonnes" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
+            <div class="choix-colonnes" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()" role="presentation">
                 @for (colonne of colonnes; track colonne.cle) {
                     <mat-checkbox [checked]="!masqueesMenu.includes(colonne.cle)" (change)="basculerColonne(colonne.cle, $event.checked)">{{ colonne.libelle }}</mat-checkbox>
                 }
@@ -236,7 +244,7 @@
             @let avantMontants = visibles(masquees, ["date", "libelle", "categorie", "commentaire"]);
             @let apresMontants = visibles(masquees, ["pointee", "differe", "suivant", "modifier", "supprimer"]);
             @let solde = totaux.credit - totaux.debit;
-            <tr class="ligne-total">
+            <tr class="sous-total">
                 @if (avantMontants) {
                     <td [attr.colspan]="avantMontants">Total ({{ totaux.nombre }} opérations)</td>
                 }
