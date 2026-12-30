@@ -30,19 +30,19 @@
                 <tr>
                     <th><mat-checkbox matTooltip="Tout cocher" [checked]="lignes.length > 0 && choix.size === lignes.length" (change)="toutCocher($event.checked)" /></th>
                     @if (!masquees.includes("jour")) {
-                        <th>Jour</th>
+                        <th class="triable" (click)="trierPar('jour')" [attr.aria-sort]="tri.ariaSort('jour')">Jour{{ tri.fleche("jour") }}</th>
                     }
                     @if (!masquees.includes("libelle")) {
-                        <th>Libellé</th>
+                        <th class="triable" (click)="trierPar('libelle')" [attr.aria-sort]="tri.ariaSort('libelle')">Libellé{{ tri.fleche("libelle") }}</th>
                     }
                     @if (!masquees.includes("categorie")) {
-                        <th>Catégorie</th>
+                        <th class="triable" (click)="trierPar('categorie')" [attr.aria-sort]="tri.ariaSort('categorie')">Catégorie{{ tri.fleche("categorie") }}</th>
                     }
                     @if (!masquees.includes("debit")) {
-                        <th>Débit</th>
+                        <th class="triable" (click)="trierPar('debit')" [attr.aria-sort]="tri.ariaSort('debit')">Débit{{ tri.fleche("debit") }}</th>
                     }
                     @if (!masquees.includes("credit")) {
-                        <th>Crédit</th>
+                        <th class="triable" (click)="trierPar('credit')" [attr.aria-sort]="tri.ariaSort('credit')">Crédit{{ tri.fleche("credit") }}</th>
                     }
                     @if (!masquees.includes("modifier")) {
                         <th></th>
@@ -51,7 +51,8 @@
                         <th></th>
                     }
                 </tr>
-                @for (ligne of lignes; track ligne.id) {
+                <!-- Titres cliquables (sauf actions) : tri sur la colonne, re-clic pour inverser. -->
+                @for (ligne of lignesTriees(); track ligne.id) {
                     <tr>
                         <td><mat-checkbox [matTooltip]="ligne.libelle" [checked]="choix.has(ligne.id!)" (change)="cocher(ligne.id!, $event.checked)" /></td>
                         @if (!masquees.includes("jour")) {
@@ -116,9 +117,11 @@
                                 [disabled]="dejaAjoute(emprunt)"
                                 (change)="cocherEmprunt(emprunt.id!, $event.checked)" />
                         </td>
-                        <td>{{ emprunt.date | date: "dd/MM/yyyy" }}</td>
-                        <td class="texte">{{ emprunt.libelle }}</td>
-                        <td class="texte">{{ emprunt.categorie }}</td>
+                        <!-- Sans l'année : c'est celle du mois choisi. -->
+                        <td>{{ emprunt.date | date: "dd/MM" }}</td>
+                        <!-- Affichage sans le mot « Emprunt » (inutile dans « Emprunts du mois »). -->
+                        <td class="texte">{{ libelleSansEmprunt(emprunt.libelle) }}</td>
+                        <td class="texte">{{ libelleSansEmprunt(emprunt.categorie) }}</td>
                         <!-- Le crédit de l'emprunt est débité du compte. -->
                         <td>{{ emprunt.credit | currency: "EUR" }}</td>
                     </tr>

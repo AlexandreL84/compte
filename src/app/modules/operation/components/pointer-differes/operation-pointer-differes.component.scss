@@ -74,3 +74,8 @@ table td {
         }
     }
 }
+// Titre de colonne cliquable : tri.
+th.triable {
+    cursor: pointer;
+    user-select: none;
+}

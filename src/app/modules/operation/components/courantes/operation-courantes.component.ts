@@ -10,6 +10,7 @@ import {MatMenuModule} from "@angular/material/menu";
 import {MatProgressSpinnerModule} from "@angular/material/progress-spinner";
 import {BehaviorSubject, combineLatest, concat, filter, first, last, switchMap} from "rxjs";
 import {CleColonneCourante, ColonneTableau} from "../../../../model/colonne-tableau.model";
+import {TriTableau} from "../../../../model/tri-tableau.model";
 import {Compte} from "../../../../model/compte.model";
 import {CompteProche} from "../../../../model/compte-proche.model";
 import {Emprunt} from "../../../../model/emprunt.model";
@@ -20,7 +21,7 @@ import {ReduireChainePipe} from "../../../../shared/pipes/reduire-chaine.pipe";
 import {CompteService} from "../../../../shared/services/compte.service";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
 import {basculerColonneMasquee, chargerColonnesMasquees, enregistrerColonnesMasquees, estTelephone} from "../../../../shared/utils/colonnes";
-import {} from "../../../../shared/utils/utils";
+import {libelleSansEmprunt, trierListe} from "../../../../shared/utils/utils";
 import {OperationCouranteAjoutComponent} from "../courante-ajout/operation-courante-ajout.component";
 import {OperationCouranteSupprimerComponent} from "../courante-supprimer/operation-courante-supprimer.component";
 
@@ -36,6 +37,8 @@ const CLE_COLONNES = "compte.colonnesMasqueesCourantes";
 export class OperationCourantesComponent implements OnInit {
     // Téléphone : libellé et catégorie réduits à 15 caractères (texte entier dans l'infobulle) ; pas de réduction sur grand écran.
     readonly longueurTexte = estTelephone() ? 15 : Number.MAX_SAFE_INTEGER;
+    // Emprunts du mois : libellé et catégorie affichés sans le mot « Emprunt ».
+    readonly libelleSansEmprunt = libelleSansEmprunt;
     readonly colonnes: ColonneTableau<CleColonneCourante>[] = [
         {cle: "jour", libelle: "Jour"},
         {cle: "libelle", libelle: "Libellé"},
@@ -48,6 +51,8 @@ export class OperationCourantesComponent implements OnInit {
     // Colonnes masquées, gardées sur cet appareil ; par défaut sur téléphone : catégorie et supprimer.
     masquees$ = new BehaviorSubject<CleColonneCourante[]>(chargerColonnesMasquees<CleColonneCourante>(CLE_COLONNES, ["categorie", "supprimer"]));
     lignes: OperationCourante[] = [];
+    // Tri sur un titre de colonne ; par défaut le jour, croissant.
+    tri = new TriTableau<CleColonneCourante>("jour");
     choix = new Set<number>();
     empruntsDuMois: Emprunt[] = [];
     choixEmprunts = new Set<number>();
@@ -65,6 +70,19 @@ export class OperationCourantesComponent implements OnInit {
         private compteService: CompteService,
         public operationVarService: OperationVarService
     ) {}
+
+    trierPar(colonne: CleColonneCourante) {
+        this.tri = this.tri.basculer(colonne);
+    }
+
+    lignesTriees() {
+        const colonne = this.tri.colonne;
+        return trierListe(
+            this.lignes,
+            ligne => (colonne === "debit" || colonne === "credit" || colonne === "jour" ? Number(ligne[colonne] ?? 0) : ligne[colonne as "libelle" | "categorie"]),
+            this.tri.croissant
+        );
+    }
 
     basculerColonne(cle: CleColonneCourante, visible: boolean) {
         this.masquees$.next(basculerColonneMasquee(this.masquees$.value, cle, visible));

@@ -110,6 +110,11 @@ span.pastille {
     line-height: 1;
 }
 
+// Titre de colonne cliquable : tri.
+th.triable {
+    cursor: pointer;
+    user-select: none;
+}
 th.date,
 td.date {
     min-width: 45px;
@@ -118,8 +123,8 @@ td.date {
 .petit-ecran {
     display: none;
 }
-// Bouton ⋮ des colonnes affichées, sur tous les écrans.
-button.filtre-icone.colonnes {
+// Filtres en icônes et bouton ⋮ des colonnes affichées, sur tous les écrans.
+button.filtre-icone {
     display: inline-flex;
 }
 // Liste des colonnes dans le menu ⋮.
@@ -128,7 +133,7 @@ button.filtre-icone.colonnes {
     flex-direction: column;
     padding: 4px 12px;
 }
-// Filtres en icônes sur téléphone (et bouton ⋮) : bleu foncé ; filtre inactif en bleu clair, comme les icônes du tableau.
+// Filtres en icônes (et bouton ⋮) : bleu foncé ; filtre inactif en bleu clair, comme les icônes du tableau.
 button.filtre-icone {
     align-items: center;
     justify-content: center;
@@ -147,9 +152,6 @@ button.filtre-icone {
     .date-longue,
     .grand-ecran {
         display: none;
-    }
-    button.filtre-icone.petit-ecran {
-        display: inline-flex;
     }
     // Icônes à la place des libellés Pointée / Différé / Différé mois suivant.
     th mat-icon.petit-ecran {
@@ -177,6 +179,7 @@ button.filtre-icone {
         }
         th {
             font-size: 10px;
+            padding: 5px 1px 5px 3px;
         }
         th.etroite {
             width: auto;

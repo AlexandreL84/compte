@@ -2,7 +2,7 @@ import {Component, Inject} from "@angular/core";
 import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from "@angular/material/dialog";
 import {FiltreUtilisateurData} from "../../../../model/filtre-utilisateur-data.model";
 
-// Filtre de différé sur téléphone : ferme avec le user_id choisi, null pour tous, ou rien si annulé.
+// Filtre de différé : plusieurs utilisateurs choisis (boutons), puis Valider ; ferme avec leurs user_id, ou rien si annulé.
 @Component({
     standalone: true,
     imports: [MatDialogModule],
@@ -11,8 +11,21 @@ import {FiltreUtilisateurData} from "../../../../model/filtre-utilisateur-data.m
     styleUrl: "./operation-filtre-utilisateur.component.scss",
 })
 export class OperationFiltreUtilisateurComponent {
+    coches: string[];
+
     constructor(
         @Inject(MAT_DIALOG_DATA) public data: FiltreUtilisateurData,
-        public dialogRef: MatDialogRef<OperationFiltreUtilisateurComponent, string | null>
-    ) {}
+        public dialogRef: MatDialogRef<OperationFiltreUtilisateurComponent, string[]>
+    ) {
+        this.coches = [...(data.choisis ?? [])];
+    }
+
+    cocher(userId: string, coche: boolean) {
+        const autres = this.coches.filter(id => id !== userId);
+        this.coches = coche ? autres.concat(userId) : autres;
+    }
+
+    valider() {
+        this.dialogRef.close(this.coches);
+    }
 }

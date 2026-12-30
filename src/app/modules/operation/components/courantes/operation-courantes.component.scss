@@ -106,3 +106,8 @@ table {
     flex-direction: column;
     padding: 4px 12px;
 }
+// Titre de colonne cliquable : tri.
+th.triable {
+    cursor: pointer;
+    user-select: none;
+}

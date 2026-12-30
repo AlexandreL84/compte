@@ -1,11 +1,14 @@
 <h2 mat-dialog-title>{{ data.titre }}</h2>
 <mat-dialog-content class="boite">
-    <!-- Pas de « Tous » : c'est le choix par défaut, rétabli par un second clic sur le filtre. Filtre en cours en fond bleu. -->
+    <!-- Un ou plusieurs utilisateurs : un clic choisit (fond bleu plus clair), un second clic retire ; puis Valider.
+         « Tous » reste le choix par défaut, rétabli par un second clic sur le filtre. -->
     @for (utilisateur of data.utilisateurs; track utilisateur.user_id) {
-        <button type="button" [class.actif]="data.choisi === utilisateur.user_id" (click)="dialogRef.close(utilisateur.user_id)">{{ utilisateur.nom }}</button>
+        @let choisi = coches.includes(utilisateur.user_id);
+        <button type="button" [class.choisi]="choisi" [attr.aria-pressed]="choisi" (click)="cocher(utilisateur.user_id, !choisi)">{{ utilisateur.nom }}</button>
     }
 </mat-dialog-content>
-<!-- Hors de la zone qui défile : le bouton reste toujours visible. -->
+<!-- Hors de la zone qui défile : les boutons restent toujours visibles. -->
 <mat-dialog-actions class="boite">
+    <button type="button" [disabled]="!coches.length" (click)="valider()">Valider</button>
     <button type="button" (click)="dialogRef.close()">Annuler</button>
 </mat-dialog-actions>

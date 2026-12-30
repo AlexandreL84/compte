@@ -1,9 +1,9 @@
 import {Utilisateur} from "./banque.model";
 
-// Fenêtre de choix de l'utilisateur pour un filtre de différé (téléphone).
+// Fenêtre de choix des utilisateurs pour un filtre de différé (plusieurs possibles).
 export interface FiltreUtilisateurData {
     titre: string;
     utilisateurs: Utilisateur[];
-    // Utilisateur du filtre en cours (null : tous).
-    choisi: string | null;
+    // Utilisateurs du filtre en cours (null : tous).
+    choisis: string[] | null;
 }

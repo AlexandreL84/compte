@@ -45,25 +45,26 @@
             <table>
                 <tr>
                     @if (!masquees.includes("date")) {
-                        <th>Date</th>
+                        <th class="triable" (click)="trierPar('date')" [attr.aria-sort]="tri.ariaSort('date')">Date{{ tri.fleche("date") }}</th>
                     }
                     @if (!masquees.includes("differe")) {
                         <th class="centre">Différé</th>
                     }
                     @if (!masquees.includes("libelle")) {
-                        <th>Libellé</th>
+                        <th class="triable" (click)="trierPar('libelle')" [attr.aria-sort]="tri.ariaSort('libelle')">Libellé{{ tri.fleche("libelle") }}</th>
                     }
                     @if (!masquees.includes("categorie")) {
-                        <th>Catégorie</th>
+                        <th class="triable" (click)="trierPar('categorie')" [attr.aria-sort]="tri.ariaSort('categorie')">Catégorie{{ tri.fleche("categorie") }}</th>
                     }
                     @if (!masquees.includes("debit")) {
-                        <th class="montant">Débit</th>
+                        <th class="triable montant" (click)="trierPar('debit')" [attr.aria-sort]="tri.ariaSort('debit')">Débit{{ tri.fleche("debit") }}</th>
                     }
                     @if (!masquees.includes("credit")) {
-                        <th class="montant">Crédit</th>
+                        <th class="triable montant" (click)="trierPar('credit')" [attr.aria-sort]="tri.ariaSort('credit')">Crédit{{ tri.fleche("credit") }}</th>
                     }
                 </tr>
-                @for (operation of operations; track operation.id) {
+                <!-- Titres cliquables (sauf Différé) : tri sur la colonne, re-clic pour inverser. -->
+                @for (operation of trier(operations); track operation.id) {
                     <tr>
                         @if (!masquees.includes("date")) {
                             <td>{{ operation.date | date: "dd/MM/yyyy" }}</td>

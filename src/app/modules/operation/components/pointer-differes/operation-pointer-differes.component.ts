@@ -8,6 +8,7 @@ import {MatCheckboxModule} from "@angular/material/checkbox";
 import {MatTooltipModule} from "@angular/material/tooltip";
 import {BehaviorSubject, combineLatest, filter, first, map, Observable, switchMap} from "rxjs";
 import {CleColonneDiffere, ColonneTableau} from "../../../../model/colonne-tableau.model";
+import {TriTableau} from "../../../../model/tri-tableau.model";
 import {ConfirmationData} from "../../../../model/confirmation-data.model";
 import {Operation} from "../../../../model/operation.model";
 import {OperationDialogData} from "../../../../model/operation-dialog-data.model";
@@ -16,6 +17,7 @@ import {ConfirmationComponent} from "../../../../shared/components/confirmation/
 import {ReduireChainePipe} from "../../../../shared/pipes/reduire-chaine.pipe";
 import {CompteService} from "../../../../shared/services/compte.service";
 import {basculerColonneMasquee, chargerColonnesMasquees, enregistrerColonnesMasquees, estTelephone} from "../../../../shared/utils/colonnes";
+import {trierListe} from "../../../../shared/utils/utils";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
 
 const CLE_COLONNES = "compte.colonnesMasqueesDifferes";
@@ -46,6 +48,8 @@ export class OperationPointerDifferesComponent {
     operations$: Observable<Operation[]>;
     // Utilisateurs décochés dans les totaux : leurs différés ne sont pas pointés.
     decoches$ = new BehaviorSubject<string[]>([]);
+    // Tri sur un titre de colonne ; par défaut la date, croissante (ordre de chargement).
+    tri = new TriTableau<CleColonneDiffere>("date");
     erreur = "";
     enCours = false;
 
@@ -83,6 +87,15 @@ export class OperationPointerDifferesComponent {
     cocher(userId: string, coche: boolean) {
         const decoches = this.decoches$.value.filter(id => id !== userId);
         this.decoches$.next(coche ? decoches : decoches.concat(userId));
+    }
+
+    trierPar(colonne: CleColonneDiffere) {
+        this.tri = this.tri.basculer(colonne);
+    }
+
+    trier(operations: Operation[]) {
+        const colonne = this.tri.colonne;
+        return trierListe(operations, operation => (colonne === "differe" ? this.initiale(operation.differe) : operation[colonne]), this.tri.croissant);
     }
 
     basculerColonne(cle: CleColonneDiffere, visible: boolean) {

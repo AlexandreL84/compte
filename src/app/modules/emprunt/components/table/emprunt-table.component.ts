@@ -2,6 +2,7 @@ import {Component} from "@angular/core";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {BehaviorSubject, combineLatest, filter, map, Observable} from "rxjs";
 import {CleColonneEmprunt, ColonneTableau} from "../../../../model/colonne-tableau.model";
+import {TriTableau} from "../../../../model/tri-tableau.model";
 import {Compte} from "../../../../model/compte.model";
 import {Emprunt} from "../../../../model/emprunt.model";
 import {FiltreEmprunt} from "../../../../model/filtre-emprunt.model";
@@ -11,7 +12,7 @@ import {EmpruntActionsService} from "../../../../shared/services/emprunt/emprunt
 import {EmpruntVarService} from "../../../../shared/services/emprunt/emprunt-var.service";
 import {OperationVarService} from "../../../../shared/services/operation/operation-var.service";
 import {basculerColonneMasquee, chargerColonnesMasquees, enregistrerColonnesMasquees, estTelephone} from "../../../../shared/utils/colonnes";
-import {isNotNullOrUndefined, libelleSansEmprunt} from "../../../../shared/utils/utils";
+import {isNotNullOrUndefined, libelleSansEmprunt, trierListe} from "../../../../shared/utils/utils";
 
 // Nouvelle clé à chaque changement des choix par défaut, pour qu'ils s'appliquent sur un téléphone déjà utilisé.
 const CLE_COLONNES = "compte.colonnesMasqueesEcheancesV3";
@@ -25,7 +26,7 @@ export class EmpruntTableComponent {
     readonly taille = 20;
     // Téléphone : date sans l'année quand une année est choisie dans le filtre.
     readonly telephone = estTelephone();
-    // Libellés affichés sans le mot « Emprunt ».
+    // Libellés et catégories affichés sans le mot « Emprunt ».
     readonly libelleSansEmprunt = libelleSansEmprunt;
     readonly colonnes: ColonneTableau<CleColonneEmprunt>[] = [
         {cle: "date", libelle: "Date"},
@@ -48,6 +49,8 @@ export class EmpruntTableComponent {
     // Par défaut, l'année en cours ; null : toutes les années.
     annee$ = new BehaviorSubject<number | null>(new Date().getFullYear());
     annees$: Observable<number[]>;
+    // Tri sur un titre de colonne ; par défaut la date, croissante.
+    tri$ = new BehaviorSubject<TriTableau<CleColonneEmprunt>>(new TriTableau<CleColonneEmprunt>("date"));
     resultat$: Observable<ResultatEmprunts>;
 
     constructor(
@@ -60,11 +63,15 @@ export class EmpruntTableComponent {
             filter(isNotNullOrUndefined),
             map(emprunts => [...new Set([new Date().getFullYear(), ...emprunts.map(emprunt => Number(emprunt.date.slice(0, 4)))])].sort((a, b) => b - a))
         );
-        this.resultat$ = combineLatest([empruntVarService.emprunts$, operationVarService.comptes$, empruntVarService.filtre$, this.annee$, this.page$]).pipe(
-            filter((valeurs): valeurs is [Emprunt[], Compte[], FiltreEmprunt | null, number | null, number] => isNotNullOrUndefined(valeurs[0])),
-            map(([emprunts, comptes, filtre, annee, page]) =>
+        this.resultat$ = combineLatest([empruntVarService.emprunts$, operationVarService.comptes$, empruntVarService.filtre$, this.annee$, this.tri$, this.page$]).pipe(
+            filter((valeurs): valeurs is [Emprunt[], Compte[], FiltreEmprunt | null, number | null, TriTableau<CleColonneEmprunt>, number] => isNotNullOrUndefined(valeurs[0])),
+            map(([emprunts, comptes, filtre, annee, tri, page]) =>
                 this.construire(
-                    emprunts.filter(emprunt => (annee === null || emprunt.date.startsWith(annee + "-")) && this.correspond(emprunt, filtre, comptes ?? [])),
+                    this.trier(
+                        emprunts.filter(emprunt => (annee === null || emprunt.date.startsWith(annee + "-")) && this.correspond(emprunt, filtre, comptes ?? [])),
+                        tri,
+                        comptes ?? []
+                    ),
                     page
                 )
             )
@@ -81,6 +88,12 @@ export class EmpruntTableComponent {
     // Ligne Total : nombre de colonnes visibles parmi celles fusionnées.
     visibles(masquees: CleColonneEmprunt[], cles: CleColonneEmprunt[]) {
         return cles.filter(cle => !masquees.includes(cle)).length;
+    }
+
+    // Clic sur un titre : tri sur la colonne (re-clic pour inverser), retour à la première page.
+    trierPar(colonne: CleColonneEmprunt) {
+        this.page$.next(0);
+        this.tri$.next(this.tri$.value.basculer(colonne));
     }
 
     choisirAnnee(annee: number | null) {
@@ -117,6 +130,31 @@ export class EmpruntTableComponent {
             assurances: somme(emprunt => Number(emprunt.assurances)),
             amortissement: somme(emprunt => Number(emprunt.amortissement)),
         };
+    }
+
+    // Tri sur la valeur affichée (compte par son nom, libellé et catégorie sans « Emprunt », montants en nombres).
+    private trier(emprunts: Emprunt[], tri: TriTableau<CleColonneEmprunt>, comptes: Compte[]) {
+        const colonne = tri.colonne;
+        return trierListe(
+            emprunts,
+            emprunt => {
+                switch (colonne) {
+                    case "compte":
+                        return this.nomCompte(comptes, emprunt.compte_id);
+                    case "libelle":
+                    case "categorie":
+                        return libelleSansEmprunt(emprunt[colonne]);
+                    case "credit":
+                    case "amortissement":
+                    case "interet":
+                    case "assurances":
+                        return Number(emprunt[colonne] ?? 0);
+                    default:
+                        return emprunt.date;
+                }
+            },
+            tri.croissant
+        );
     }
 
     private construire(emprunts: Emprunt[], page: number): ResultatEmprunts {

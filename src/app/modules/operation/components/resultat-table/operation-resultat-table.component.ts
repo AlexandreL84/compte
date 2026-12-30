@@ -4,6 +4,7 @@ import {DomSanitizer} from "@angular/platform-browser";
 import {BehaviorSubject, combineLatest, debounceTime, filter, map, Observable, of, switchMap, tap} from "rxjs";
 import {Utilisateur} from "../../../../model/banque.model";
 import {CleColonneResultat, ColonneTableau} from "../../../../model/colonne-tableau.model";
+import {TriTableau} from "../../../../model/tri-tableau.model";
 import {Compte} from "../../../../model/compte.model";
 import {CompteProche} from "../../../../model/compte-proche.model";
 import {Operation} from "../../../../model/operation.model";
@@ -31,7 +32,7 @@ const CLOCK_LOADER_60 =
     styleUrl: "./operation-resultat-table.component.scss",
 })
 export class OperationResultatTableComponent {
-    readonly taille = 10;
+    readonly taille = 25;
     // Téléphone : libellé et catégorie réduits à 15 caractères (texte entier dans l'infobulle) ; pas de réduction sur grand écran.
     readonly telephone = estTelephone();
     readonly longueurTexte = this.telephone ? 15 : Number.MAX_SAFE_INTEGER;
@@ -52,11 +53,16 @@ export class OperationResultatTableComponent {
     masquees$ = new BehaviorSubject<CleColonneResultat[]>(chargerColonnesMasquees<CleColonneResultat>(CLE_COLONNES, ["commentaire", "categorie", "modifier"]));
 
     filtre$ = new BehaviorSubject<string>("");
+    // Tri sur un titre de colonne (pas Pointée, Différé, Différé mois suivant ni actions) ; par défaut la date, la plus récente d'abord.
+    tri$ = new BehaviorSubject<TriTableau<CleColonneResultat>>(new TriTableau<CleColonneResultat>("date", false));
     page$ = new BehaviorSubject<number>(0);
     annee$ = new BehaviorSubject<number | null>(null);
+    // « Toutes les années » : proposé seulement avec un texte de recherche (sinon l'année choisie s'applique).
+    toutesAnnees$ = new BehaviorSubject<boolean>(false);
     verif$ = new BehaviorSubject<boolean | null>(null);
-    differe$ = new BehaviorSubject<string | null>(null);
-    suivant$ = new BehaviorSubject<string | null>(null);
+    // Utilisateurs choisis pour les filtres de différé (null : pas de filtre).
+    differe$ = new BehaviorSubject<string[] | null>(null);
+    suivant$ = new BehaviorSubject<string[] | null>(null);
     // Les filtres de différé ne sont proposés que si le compte a des opérations différées.
     avecDiffere$: Observable<boolean>;
     avecSuivant$: Observable<boolean>;
@@ -89,40 +95,55 @@ export class OperationResultatTableComponent {
         const filtres$ = combineLatest([this.filtre$.pipe(debounceTime(300)), this.verif$, this.differe$, this.suivant$]).pipe(
             map(([texte, verif, differe, suivant]) => new FiltresOperations(texte, verif, differe, suivant))
         );
-        this.resultat$ = combineLatest([rafraichissement$, this.annee$.pipe(filter(isNotNullOrUndefined)), filtres$, this.page$]).pipe(
-            switchMap(([[table], annee, filtres, page]) => compteService.pageOperationsAnnee(table, annee, filtres, page, this.taille).pipe(map(resultat => this.construire(resultat, page)))),
+        // Année du filtre : null (toutes) seulement si « Toutes les années » est choisi et qu'un texte est cherché.
+        const annee$ = combineLatest([this.annee$.pipe(filter(isNotNullOrUndefined)), this.toutesAnnees$, filtres$]).pipe(
+            map(([annee, toutes, filtres]) => (toutes && filtres.texte.trim() ? null : annee))
+        );
+        this.resultat$ = combineLatest([rafraichissement$, annee$, filtres$, this.tri$, this.page$]).pipe(
+            switchMap(([[table], annee, filtres, tri, page]) =>
+                compteService.pageOperationsAnnee(table, annee, filtres, page, this.taille, tri).pipe(map(resultat => this.construire(resultat, page)))
+            ),
             filter(isNotNullOrUndefined)
         );
-        // Total débit / crédit seulement quand un filtre de pointage ou de différé est choisi.
-        this.totaux$ = combineLatest([rafraichissement$, this.annee$.pipe(filter(isNotNullOrUndefined)), filtres$]).pipe(
+        // Total débit / crédit seulement quand une recherche par texte ou un filtre de pointage ou de différé est choisi.
+        this.totaux$ = combineLatest([rafraichissement$, annee$, filtres$]).pipe(
             switchMap(([[table], annee, filtres]) =>
-                filtres.verif === null && filtres.differe === null && filtres.suivant === null ? of(null) : compteService.totauxOperations(table, annee, filtres)
+                !filtres.texte.trim() && filtres.verif === null && filtres.differe === null && filtres.suivant === null ? of(null) : compteService.totauxOperations(table, annee, filtres)
             )
         );
     }
 
-    choisirAnnee(annee: number) {
+    // null : « Toutes les années » (avec un texte de recherche).
+    choisirAnnee(annee: number | null) {
         this.premierePage();
-        this.annee$.next(annee);
+        this.toutesAnnees$.next(annee === null);
+        if (annee !== null) {
+            this.annee$.next(annee);
+        }
     }
 
-    // Infobulle des filtres de différé sur téléphone : utilisateur choisi, ou « tous ».
-    nomFiltre(utilisateurId: string | null, utilisateurs: Utilisateur[]) {
-        return utilisateurId === null ? "tous" : (utilisateurs.find(utilisateur => utilisateur.user_id === utilisateurId)?.nom ?? "");
+    // Infobulle des filtres de différé : utilisateurs choisis, ou « tous ».
+    nomFiltre(utilisateursChoisis: string[] | null, utilisateurs: Utilisateur[]) {
+        return utilisateursChoisis === null
+            ? "tous"
+            : utilisateurs
+                  .filter(utilisateur => utilisateursChoisis.includes(utilisateur.user_id))
+                  .map(utilisateur => utilisateur.nom)
+                  .join(", ");
     }
 
-    // Filtre de différé sur téléphone : avec un seul utilisateur, il est choisi directement, sinon fenêtre de choix.
+    // Filtre de différé en icône : avec un seul utilisateur, il est choisi directement, sinon fenêtre de choix (plusieurs possibles).
     // Filtre déjà actif : un clic le retire directement, sans passer par la fenêtre de choix.
-    choisirDiffere(filtre$: BehaviorSubject<string | null>, utilisateurs: Utilisateur[], titre: string) {
+    choisirDiffere(filtre$: BehaviorSubject<string[] | null>, utilisateurs: Utilisateur[], titre: string) {
         if (filtre$.value !== null) {
             this.choisirFiltre(filtre$, null);
             return;
         }
         if (utilisateurs.length === 1) {
-            this.choisirFiltre(filtre$, utilisateurs[0].user_id);
+            this.choisirFiltre(filtre$, [utilisateurs[0].user_id]);
             return;
         }
-        this.operationActionsService.choisirUtilisateurFiltre({titre, utilisateurs, choisi: filtre$.value}).subscribe(choix => this.choisirFiltre(filtre$, choix));
+        this.operationActionsService.choisirUtilisateurFiltre({titre, utilisateurs, choisis: null}).subscribe(choix => this.choisirFiltre(filtre$, choix));
     }
 
     basculerColonne(cle: CleColonneResultat, visible: boolean) {
@@ -141,9 +162,19 @@ export class OperationResultatTableComponent {
         filtre$.next(valeur);
     }
 
+    // Clic sur un titre : tri sur la colonne (re-clic pour inverser), retour à la première page.
+    trierPar(colonne: CleColonneResultat) {
+        this.page$.next(0);
+        this.tri$.next(this.tri$.value.basculer(colonne));
+    }
+
     filtrer(texte: string) {
         this.premierePage();
         this.filtre$.next(texte);
+        // Recherche vidée : « Toutes les années » n'est plus proposé, l'année choisie revient.
+        if (!texte.trim()) {
+            this.toutesAnnees$.next(false);
+        }
     }
 
     // Virement : l'autre compte est précisé, calculé ici (rien n'est stocké en base).

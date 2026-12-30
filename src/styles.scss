@@ -348,8 +348,8 @@ mat-dialog-actions.boite {
 // Le composant de choix du compte porte la largeur ; la liste en prend toute la place.
 app-choix-compte {
 	display: block;
-	flex: 0 0 300px;
-	width: 300px;
+	flex: 0 0 320px;
+	width: 320px;
 }
 .choix-compte {
 	--mat-select-trigger-text-font: Roboto, "Helvetica Neue", sans-serif;
@@ -484,7 +484,7 @@ app-choix-compte {
         // Réduit si besoin pour laisser la place au solde sur la même ligne (sinon il passerait à la ligne).
         app-choix-compte {
             order: 1;
-            flex: 0 1 300px;
+            flex: 0 1 320px;
             min-width: 0;
             max-width: calc(100% - 110px);
             margin-left: 0;

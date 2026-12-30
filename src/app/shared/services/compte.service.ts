@@ -18,6 +18,8 @@ import {CorrespondanceLibelle} from "../../model/correspondance-libelle.model";
 import {FiltresOperations} from "../../model/filtres-operations.model";
 import {PageOperations} from "../../model/page-operations.model";
 import {TotauxOperations} from "../../model/totaux-operations.model";
+import {CleColonneResultat} from "../../model/colonne-tableau.model";
+import {TriTableau} from "../../model/tri-tableau.model";
 
 const COLONNES_OPERATION = "id,date,libelle,categorie,commentaire,debit,credit,verif,differe,differe_mois_suivant,virement_id,virements(compte_source_id,compte_destination_id),emprunts(id)";
 const COLONNES_EMPRUNT = "id,compte_id,date,libelle,categorie,credit,amortissement,interet,assurances,verif,archive,operation_id";
@@ -159,21 +161,21 @@ export class CompteService {
 
     // Une page du tableau : opérations de l'année, filtrées sur le texte (libellé, catégorie, commentaire ou montant),
     // le pointage et les différés.
-    pageOperationsAnnee(compte: string, annee: number, filtres: FiltresOperations, page: number, taille: number): Observable<PageOperations> {
-        let requete = this.db
-            .from("operations")
-            .select(COLONNES_OPERATION, {count: "exact"})
-            .eq("compte_id", compte)
-            .gte("date", annee + "-01-01")
-            .lt("date", annee + 1 + "-01-01");
+    // Tri : colonne choisie dans le tableau (par défaut la date, la plus récente d'abord), puis date et id pour un ordre stable.
+    // annee null : toutes les années (recherche par texte).
+    pageOperationsAnnee(compte: string, annee: number | null, filtres: FiltresOperations, page: number, taille: number, tri: TriTableau<CleColonneResultat>): Observable<PageOperations> {
+        let requete = this.db.from("operations").select(COLONNES_OPERATION, {count: "exact"}).eq("compte_id", compte);
+        if (annee !== null) {
+            requete = requete.gte("date", annee + "-01-01").lt("date", annee + 1 + "-01-01");
+        }
         if (filtres.verif !== null) {
             requete = requete.eq("verif", filtres.verif);
         }
         if (filtres.differe !== null) {
-            requete = requete.eq("differe", filtres.differe);
+            requete = requete.in("differe", filtres.differe);
         }
         if (filtres.suivant !== null) {
-            requete = requete.eq("differe_mois_suivant", filtres.suivant);
+            requete = requete.in("differe_mois_suivant", filtres.suivant);
         }
         const recherche = filtres.texte.trim();
         if (recherche) {
@@ -187,10 +189,11 @@ export class CompteService {
             requete = requete.or(conditions.join(","));
         }
         const debut = page * taille;
-        requete = requete
-            .order("date", {ascending: false})
-            .order("id", {ascending: false})
-            .range(debut, debut + taille - 1);
+        requete = requete.order(tri.colonne, {ascending: tri.croissant});
+        if (tri.colonne !== "date") {
+            requete = requete.order("date", {ascending: false});
+        }
+        requete = requete.order("id", {ascending: false}).range(debut, debut + taille - 1);
         return from(requete).pipe(
             map(reponse => {
                 const operations = (verifie(reponse) ?? []) as unknown as Operation[];
@@ -199,7 +202,8 @@ export class CompteService {
         );
     }
 
-    totauxOperations(compte: string, annee: number, filtres: FiltresOperations): Observable<TotauxOperations> {
+    // annee null : toutes les années (recherche par texte).
+    totauxOperations(compte: string, annee: number | null, filtres: FiltresOperations): Observable<TotauxOperations> {
         const parametres = {compte, annee, texte: filtres.texte, pointee: filtres.verif, differe_de: filtres.differe, suivant_de: filtres.suivant};
         return from(this.db.rpc("totaux_operations", parametres).single()).pipe(
             map(reponse => {

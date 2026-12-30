@@ -209,12 +209,12 @@ export class OperationActionsService {
             .subscribe(() => this.chargementOperations());
     }
 
-    // Filtre de différé sur téléphone : user_id choisi ou null pour tous ; rien n'est émis si la fenêtre est annulée.
-    choisirUtilisateurFiltre(data: FiltreUtilisateurData): Observable<string | null> {
+    // Filtre de différé : user_id des utilisateurs cochés puis validés ; rien n'est émis si la fenêtre est annulée.
+    choisirUtilisateurFiltre(data: FiltreUtilisateurData): Observable<string[]> {
         return this.dialog
-            .open<OperationFiltreUtilisateurComponent, FiltreUtilisateurData, string | null>(OperationFiltreUtilisateurComponent, {data, width: "320px"})
+            .open<OperationFiltreUtilisateurComponent, FiltreUtilisateurData, string[]>(OperationFiltreUtilisateurComponent, {data, width: "320px"})
             .afterClosed()
-            .pipe(filter((choix): choix is string | null => choix !== undefined));
+            .pipe(filter((choix): choix is string[] => Array.isArray(choix) && choix.length > 0));
     }
 
     // Comme pour le pointage : un clic sur un différé posé le retire.

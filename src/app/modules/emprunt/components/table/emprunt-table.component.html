@@ -6,6 +6,8 @@
     @let annee = annee$ | async;
     <!-- Colonnes masquées par le bouton ⋮ (par défaut sur téléphone : compte, catégorie, amortissement, intérêts, assurances, modifier). -->
     @let masquees = (masquees$ | async) ?? [];
+    <!-- Titres cliquables (sauf Vérifié et actions) : tri sur la colonne, re-clic pour inverser. -->
+    @let tri = (tri$ | async)!;
     <div class="actions">
         @if (filtre) {
             <span class="filtre">{{ filtre.libelle ? libelleSansEmprunt(filtre.libelle) : filtre.banque + " (tous les emprunts)" }}</span>
@@ -36,28 +38,28 @@
     <table>
         <tr>
             @if (!masquees.includes("date")) {
-                <th>Date</th>
+                <th class="triable" (click)="trierPar('date')" [attr.aria-sort]="tri.ariaSort('date')">Date{{ tri.fleche("date") }}</th>
             }
             @if (!masquees.includes("compte")) {
-                <th>Compte</th>
+                <th class="triable" (click)="trierPar('compte')" [attr.aria-sort]="tri.ariaSort('compte')">Compte{{ tri.fleche("compte") }}</th>
             }
             @if (!masquees.includes("libelle")) {
-                <th>Libellé</th>
+                <th class="triable" (click)="trierPar('libelle')" [attr.aria-sort]="tri.ariaSort('libelle')">Libellé{{ tri.fleche("libelle") }}</th>
             }
             @if (!masquees.includes("categorie")) {
-                <th>Catégorie</th>
+                <th class="triable" (click)="trierPar('categorie')" [attr.aria-sort]="tri.ariaSort('categorie')">Catégorie{{ tri.fleche("categorie") }}</th>
             }
             @if (!masquees.includes("credit")) {
-                <th>Crédit</th>
+                <th class="triable" (click)="trierPar('credit')" [attr.aria-sort]="tri.ariaSort('credit')">Crédit{{ tri.fleche("credit") }}</th>
             }
             @if (!masquees.includes("amortissement")) {
-                <th>Amortissement</th>
+                <th class="triable" (click)="trierPar('amortissement')" [attr.aria-sort]="tri.ariaSort('amortissement')">Amortissement{{ tri.fleche("amortissement") }}</th>
             }
             @if (!masquees.includes("interet")) {
-                <th>Intérêts</th>
+                <th class="triable" (click)="trierPar('interet')" [attr.aria-sort]="tri.ariaSort('interet')">Intérêts{{ tri.fleche("interet") }}</th>
             }
             @if (!masquees.includes("assurances")) {
-                <th>Assurances</th>
+                <th class="triable" (click)="trierPar('assurances')" [attr.aria-sort]="tri.ariaSort('assurances')">Assurances{{ tri.fleche("assurances") }}</th>
             }
             @if (!masquees.includes("verifie")) {
                 <th class="centre">Vérifié</th>
@@ -85,7 +87,7 @@
                     <td class="texte" [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ libelleSansEmprunt(emprunt.libelle) }}</td>
                 }
                 @if (!masquees.includes("categorie")) {
-                    <td class="texte" [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ emprunt.categorie }}</td>
+                    <td class="texte" [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ libelleSansEmprunt(emprunt.categorie) }}</td>
                 }
                 @if (!masquees.includes("credit")) {
                     <td [class.ouvrable]="modification" (click)="modification && empruntActionsService.modifier(emprunt)">{{ emprunt.credit | currency: "EUR" }}</td>

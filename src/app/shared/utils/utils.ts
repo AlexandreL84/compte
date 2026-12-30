@@ -68,3 +68,16 @@ export const libelleSansEmprunt = (libelle: string | null | undefined): string =
     const reste = (libelle ?? "").replace(/\bemprunts?\b\s*[-:]?\s*/gi, "").trim();
     return reste ? reste.charAt(0).toUpperCase() + reste.slice(1) : (libelle ?? "");
 };
+
+// Tri d'une liste sur une valeur : nombres comparés entre eux, textes dans l'ordre alphabétique français (sans tenir compte des accents).
+export const trierListe = <T>(liste: T[], valeur: (element: T) => string | number | null | undefined, croissant: boolean): T[] => {
+    const sens = croissant ? 1 : -1;
+    return [...liste].sort((a, b) => {
+        const va = valeur(a);
+        const vb = valeur(b);
+        if (typeof va === "number" && typeof vb === "number") {
+            return sens * (va - vb);
+        }
+        return sens * String(va ?? "").localeCompare(String(vb ?? ""), "fr", {sensitivity: "base", numeric: true});
+    });
+};

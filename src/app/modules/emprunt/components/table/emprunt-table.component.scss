@@ -27,6 +27,11 @@ button.colonnes {
     flex-direction: column;
     padding: 4px 12px;
 }
+// Titre de colonne cliquable : tri.
+th.triable {
+    cursor: pointer;
+    user-select: none;
+}
 // Cellule cliquable : ouvre la modification de l'échéance.
 td.ouvrable {
     cursor: pointer;
@@ -100,6 +105,7 @@ mat-icon.icone {
         }
         th {
             font-size: 10px;
+            padding: 5px 1px 5px 3px;
         }
         // Libellés sans espace : coupés au besoin plutôt que d'élargir le tableau (montants entiers).
         td.texte {

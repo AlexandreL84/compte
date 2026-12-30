@@ -181,3 +181,28 @@ mat-icon.enlever {
     text-align: center;
     color: #666;
 }
+// Téléphone : filtres sur 2 lignes (choix du compte, puis année, mois et débit/crédit), sans barre de défilement.
+@media (max-width: 600px) {
+    .filtres {
+        flex-wrap: wrap;
+
+        app-choix-compte {
+            flex: 1 1 100%;
+            width: 100%;
+        }
+        select {
+            min-width: 0;
+        }
+    }
+    // Légende du camembert : noms sur plusieurs lignes au besoin et cellules resserrées, pour tenir dans la largeur.
+    .camembert .legende {
+        td {
+            padding: 4px 3px;
+            font-size: 13px;
+        }
+        td:first-child {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+    }
+}

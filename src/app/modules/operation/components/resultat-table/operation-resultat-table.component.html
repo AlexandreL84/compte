@@ -1,67 +1,44 @@
 <!-- Filtres masqués pendant le chargement du compte (spinner). -->
 @if (!(operationVarService.load$ | async)) {
     <div class="filtres">
-        <select matTooltip="Année" [ngModel]="annee$ | async" (ngModelChange)="choisirAnnee($event)">
+        <!-- « Toutes les années » seulement avec un texte de recherche. -->
+        @let rechercheTexte = ((filtre$ | async) ?? "").trim();
+        <select matTooltip="Année" [ngModel]="(toutesAnnees$ | async) && rechercheTexte ? null : (annee$ | async)" (ngModelChange)="choisirAnnee($event)">
+            @if (rechercheTexte) {
+                <option [ngValue]="null">Toutes les années</option>
+            }
             @for (annee of annees$ | async; track annee) {
                 <option [ngValue]="annee">{{ annee }}</option>
             }
         </select>
         @let utilisateurs = (operationVarService.utilisateurs$ | async) ?? [];
-        <!-- Téléphone : icônes comme dans le tableau, en bleu foncé si le filtre est actif, en bleu clair sinon. -->
+        <!-- Filtres en icônes comme dans le tableau, sur tous les écrans : bleu foncé si le filtre est actif, bleu clair sinon. -->
         @let verif = verif$ | async;
         <button
-            class="filtre-icone petit-ecran"
+            class="filtre-icone"
             [class.inactif]="verif !== true"
             [matTooltip]="verif === true ? 'Pointées : oui' : 'Pointées : toutes'"
             (click)="choisirFiltre(verif$, verif === true ? null : true)">
             <mat-icon>{{ verif === true ? "check_circle" : "check_circle_outline" }}</mat-icon>
         </button>
-        <div class="form-input grand-ecran" matTooltip="Pointées">
-            <mat-checkbox [ngModel]="(verif$ | async) === true" (ngModelChange)="choisirFiltre(verif$, $event ? true : null)"><span class="grand-ecran">Pointées</span></mat-checkbox>
-        </div>
-        <!-- Différés : une case avec un seul utilisateur, sinon le choix de l'utilisateur. -->
-        <!-- Téléphone : icônes du tableau, en bleu clair sans filtre ; plusieurs utilisateurs : fenêtre de choix. -->
+        <!-- Différés : un clic active (un seul utilisateur) ou ouvre le choix de l'utilisateur ; un clic sur un filtre actif le retire. -->
         @if (avecDiffere$ | async) {
             <button
-                class="filtre-icone petit-ecran"
+                class="filtre-icone"
                 [class.inactif]="(differe$ | async) === null"
                 [matTooltip]="'Différé : ' + nomFiltre(differe$ | async, utilisateurs)"
                 (click)="choisirDiffere(differe$, utilisateurs, 'Différé')">
                 <mat-icon svgIcon="clock_loader_20" />
             </button>
-            @if (utilisateurs.length === 1) {
-                <div class="form-input grand-ecran">
-                    <mat-checkbox [ngModel]="(differe$ | async) !== null" (ngModelChange)="choisirFiltre(differe$, $event ? utilisateurs[0].user_id : null)">Différées</mat-checkbox>
-                </div>
-            } @else {
-                <select class="grand-ecran" matTooltip="Différé" [ngModel]="differe$ | async" (ngModelChange)="choisirFiltre(differe$, $event)">
-                    <option [ngValue]="null">Différé : tous</option>
-                    @for (utilisateur of utilisateurs; track utilisateur.user_id) {
-                        <option [ngValue]="utilisateur.user_id">Différé : {{ utilisateur.nom }}</option>
-                    }
-                </select>
-            }
         }
         @if (avecSuivant$ | async) {
             <button
-                class="filtre-icone petit-ecran"
+                class="filtre-icone"
                 [class.inactif]="(suivant$ | async) === null"
                 [matTooltip]="'Différé mois suivant : ' + nomFiltre(suivant$ | async, utilisateurs)"
                 (click)="choisirDiffere(suivant$, utilisateurs, 'Différé mois suivant')">
                 <mat-icon svgIcon="clock_loader_60" />
             </button>
-            @if (utilisateurs.length === 1) {
-                <div class="form-input grand-ecran">
-                    <mat-checkbox [ngModel]="(suivant$ | async) !== null" (ngModelChange)="choisirFiltre(suivant$, $event ? utilisateurs[0].user_id : null)">Différées mois suivant</mat-checkbox>
-                </div>
-            } @else {
-                <select class="grand-ecran" matTooltip="Différé mois suivant" [ngModel]="suivant$ | async" (ngModelChange)="choisirFiltre(suivant$, $event)">
-                    <option [ngValue]="null">Mois suivant : tous</option>
-                    @for (utilisateur of utilisateurs; track utilisateur.user_id) {
-                        <option [ngValue]="utilisateur.user_id">Mois suivant : {{ utilisateur.nom }}</option>
-                    }
-                </select>
-            }
         }
         <label class="filtre">
             <mat-icon>search</mat-icon>
@@ -89,25 +66,27 @@
     @let modification = operationVarService.modification$ | async;
     <!-- Colonnes masquées par le bouton ⋮ (par défaut sur téléphone : commentaire, catégorie, modifier). -->
     @let masquees = (masquees$ | async) ?? [];
+    <!-- Titres cliquables (sauf Pointée, Différés et actions) : tri sur la colonne, re-clic pour inverser. -->
+    @let tri = (tri$ | async)!;
     <table>
         <tr>
             @if (!masquees.includes("date")) {
-                <th class="date">Date</th>
+                <th class="triable date" (click)="trierPar('date')" [attr.aria-sort]="tri.ariaSort('date')">Date{{ tri.fleche("date") }}</th>
             }
             @if (!masquees.includes("libelle")) {
-                <th>Libellé</th>
+                <th class="triable" (click)="trierPar('libelle')" [attr.aria-sort]="tri.ariaSort('libelle')">Libellé{{ tri.fleche("libelle") }}</th>
             }
             @if (!masquees.includes("categorie")) {
-                <th>Catégorie</th>
+                <th class="triable" (click)="trierPar('categorie')" [attr.aria-sort]="tri.ariaSort('categorie')">Catégorie{{ tri.fleche("categorie") }}</th>
             }
             @if (!masquees.includes("commentaire")) {
-                <th>Commentaire</th>
+                <th class="triable" (click)="trierPar('commentaire')" [attr.aria-sort]="tri.ariaSort('commentaire')">Commentaire{{ tri.fleche("commentaire") }}</th>
             }
             @if (!masquees.includes("debit")) {
-                <th>Débit</th>
+                <th class="triable" (click)="trierPar('debit')" [attr.aria-sort]="tri.ariaSort('debit')">Débit{{ tri.fleche("debit") }}</th>
             }
             @if (!masquees.includes("credit")) {
-                <th>Crédit</th>
+                <th class="triable" (click)="trierPar('credit')" [attr.aria-sort]="tri.ariaSort('credit')">Crédit{{ tri.fleche("credit") }}</th>
             }
             <!-- Téléphone : icônes à la place des libellés (libellé dans l'infobulle de l'icône). -->
             @if (!masquees.includes("pointee")) {

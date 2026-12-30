@@ -12,6 +12,7 @@ tr:has(td) {
 // Ligne dont les échéances sont affichées.
 tr.choisie td {
     background: var(--clair);
+    font-weight: bold;
 }
 th,
 td {
