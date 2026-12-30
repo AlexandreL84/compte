@@ -79,7 +79,7 @@ export class OperationCourantesComponent implements OnInit {
         const colonne = this.tri.colonne;
         return trierListe(
             this.lignes,
-            ligne => (colonne === "debit" || colonne === "credit" || colonne === "jour" ? Number(ligne[colonne] ?? 0) : ligne[colonne as "libelle" | "categorie"]),
+            ligne => (colonne === "debit" || colonne === "credit" ? this.montant(ligne, colonne) : colonne === "jour" ? Number(ligne.jour ?? 0) : ligne[colonne as "libelle" | "categorie"]),
             this.tri.croissant
         );
     }
@@ -166,6 +166,19 @@ export class OperationCourantesComponent implements OnInit {
 
     toutCocherEmprunts(coche: boolean) {
         this.choixEmprunts = new Set(coche ? this.empruntsAjoutables().map(emprunt => emprunt.id!) : []);
+    }
+
+    // Débit ou crédit vu depuis le compte ouvert : un virement reçu (compte ouvert = destination) est un crédit,
+    // alors qu'il est enregistré au débit (vu depuis le compte qui l'envoie).
+    montant(ligne: OperationCourante, colonne: "debit" | "credit") {
+        const recu = ligne.compte_destination_id === this.data.table;
+        return Number(recu ? ligne[colonne === "debit" ? "credit" : "debit"] : ligne[colonne]);
+    }
+
+    // Virement reçu d'un compte auquel je n'ai pas accès (ex. compte perso d'un proche vers le compte commun) :
+    // il peut être coché et ajouté, mais ni modifié ni supprimé (réservé au compte de départ).
+    modifiable(ligne: OperationCourante) {
+        return (this.operationVarService.comptes$.value ?? []).some(compte => compte.id_table === ligne.compte_id);
     }
 
     presente(ligne: OperationCourante) {

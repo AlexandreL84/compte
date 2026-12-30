@@ -54,6 +54,7 @@
                 <!-- Titres cliquables (sauf actions) : tri sur la colonne, re-clic pour inverser. -->
                 @for (ligne of lignesTriees(); track ligne.id) {
                     <tr>
+                        @let modifiableLigne = modifiable(ligne);
                         <td><mat-checkbox [matTooltip]="ligne.libelle" [checked]="choix.has(ligne.id!)" (change)="cocher(ligne.id!, $event.checked)" /></td>
                         @if (!masquees.includes("jour")) {
                             <td>{{ ligne.jour }}</td>
@@ -70,20 +71,25 @@
                         @if (!masquees.includes("categorie")) {
                             <td class="texte" [matTooltip]="(ligne.categorie ?? '').length > longueurTexte ? ligne.categorie : ''">{{ ligne.categorie | reduireChaine: longueurTexte }}</td>
                         }
+                        <!-- Virement reçu (compte ouvert = destination) : affiché au crédit. -->
                         @if (!masquees.includes("debit")) {
-                            <td>{{ ligne.debit | currency: "EUR" }}</td>
+                            <td>{{ montant(ligne, "debit") | currency: "EUR" }}</td>
                         }
                         @if (!masquees.includes("credit")) {
-                            <td>{{ ligne.credit | currency: "EUR" }}</td>
+                            <td>{{ montant(ligne, "credit") | currency: "EUR" }}</td>
                         }
                         @if (!masquees.includes("modifier")) {
                             <td class="icone">
-                                <mat-icon matTooltip="Modifier" class="icone" role="button" tabindex="0" (click)="modifier(ligne)" (keydown.enter)="modifier(ligne)">edit</mat-icon>
+                                @if (modifiableLigne) {
+                                    <mat-icon matTooltip="Modifier" class="icone" role="button" tabindex="0" (click)="modifier(ligne)" (keydown.enter)="modifier(ligne)">edit</mat-icon>
+                                }
                             </td>
                         }
                         @if (!masquees.includes("supprimer")) {
                             <td class="icone">
-                                <mat-icon matTooltip="Supprimer" class="icone" role="button" tabindex="0" (click)="supprimer(ligne)" (keydown.enter)="supprimer(ligne)">delete</mat-icon>
+                                @if (modifiableLigne) {
+                                    <mat-icon matTooltip="Supprimer" class="icone" role="button" tabindex="0" (click)="supprimer(ligne)" (keydown.enter)="supprimer(ligne)">delete</mat-icon>
+                                }
                             </td>
                         }
                     </tr>
