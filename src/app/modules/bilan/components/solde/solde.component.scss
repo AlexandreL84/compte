@@ -4,10 +4,35 @@ table {
     table-layout: fixed;
 
     col.compte {
-        width: 65%;
+        width: 45%;
+    }
+    col.banque {
+        width: 25%;
     }
     col.solde {
-        width: 35%;
+        width: 30%;
+    }
+
+    // Téléphone : banque abrégée (ex. CMB) et solde dans des colonnes étroites, police réduite,
+    // pour que le libellé du compte tienne en entier.
+    @media (max-width: 600px) {
+        font-size: 12px;
+
+        col.compte {
+            width: auto;
+        }
+        col.banque {
+            width: 44px;
+        }
+        col.solde {
+            width: 88px;
+        }
+
+        th,
+        td {
+            padding-left: 4px;
+            padding-right: 4px;
+        }
     }
 }
 a.lien-compte {

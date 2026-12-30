@@ -19,10 +19,12 @@
             <table>
                 <colgroup>
                     <col class="compte" />
+                    <col class="banque" />
                     <col class="solde" />
                 </colgroup>
                 <tr>
                     <th>{{ groupe.nom }}</th>
+                    <th>Banque</th>
                     <th class="montant">Solde</th>
                 </tr>
                 @for (compte of groupe.comptes; track $index) {
@@ -31,11 +33,12 @@
                         <td>
                             <a class="lien-compte" [routerLink]="['/compte', compte.id]" mat-dialog-close>{{ compte.libelle }}</a>
                         </td>
+                        <td>{{ compte.banque }}</td>
                         <td class="montant" [class.solde-negatif]="compte.solde < 0">{{ compte.solde | currency: "EUR" }}</td>
                     </tr>
                 }
                 <tr class="sous-total">
-                    <td>Total {{ groupe.nom }}</td>
+                    <td colspan="2">Total {{ groupe.nom }}</td>
                     <td class="montant" [class.solde-negatif]="groupe.total < 0">{{ groupe.total | currency: "EUR" }}</td>
                 </tr>
             </table>

@@ -2,6 +2,8 @@ export interface BilanCompte {
     // Identifiant du compte (id_table), pour l'ouvrir depuis le solde.
     id: string;
     libelle: string;
+    // Nom de la banque (abrégé sur téléphone).
+    banque: string;
     solde: number;
 }
 

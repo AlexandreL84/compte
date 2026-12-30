@@ -27,11 +27,11 @@ export class SoldeComponent {
         const banques = operationVarService.banquesAbregees$.value;
         this.bilan$ = compteService.bilanGlobal().pipe(
             map(lignes => {
-                // Comptes actifs regroupés par groupe ; chaque compte est nommé « Banque - Libellé » (banque abrégée sur téléphone).
+                // Comptes actifs regroupés par groupe : libellé, puis banque (abrégée sur téléphone).
                 const groupes: BilanGroupe[] = trierGroupes([...new Set(lignes.map(ligne => ligne.groupe))]).map(nom => {
                     const comptes = lignes
                         .filter(ligne => ligne.groupe === nom)
-                        .map(ligne => ({id: String(ligne.compte_id), libelle: (telephone ? abregeBanque(ligne.banque, banques) : ligne.banque) + " - " + ligne.libelle, solde: Number(ligne.solde)}));
+                        .map(ligne => ({id: String(ligne.compte_id), libelle: ligne.libelle, banque: telephone ? abregeBanque(ligne.banque, banques) : ligne.banque, solde: Number(ligne.solde)}));
                     return {nom, comptes, total: comptes.reduce((somme, compte) => somme + compte.solde, 0)};
                 });
                 // Tous les groupes sont affichés, mais le solde global ne compte que Compte Perso et Compte Commun
