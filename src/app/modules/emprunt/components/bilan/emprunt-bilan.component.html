@@ -1,0 +1,109 @@
+@let ouvert = ouvert$ | async;
+@let mesure = mesureChoisie((mesure$ | async) ?? "credit");
+<h2 mat-dialog-title>Bilan des emprunts</h2>
+<mat-dialog-content class="boite">
+    <div class="filtres">
+        <select matTooltip="Année" [ngModel]="annee$ | async" (ngModelChange)="changerAnnee($event)">
+            <option [ngValue]="null">Toutes les années</option>
+            @for (annee of annees$ | async; track annee) {
+                <option [ngValue]="annee">{{ annee }}</option>
+            }
+        </select>
+        <select matTooltip="Mois" [ngModel]="mois$ | async" (ngModelChange)="changerMois($event)">
+            <option [ngValue]="null">Tous les mois</option>
+            @for (nom of nomsMois; track $index) {
+                <option [ngValue]="$index + 1">{{ nom }}</option>
+            }
+        </select>
+        <!-- Montant mis dans le camembert : pas pour un emprunt ouvert (répartition de ses échéances). -->
+        @if (ouvert === null) {
+            <select matTooltip="Montant" [ngModel]="mesure$ | async" (ngModelChange)="changerMesure($event)">
+                @for (mesure of mesures; track mesure.cle) {
+                    <option [ngValue]="mesure.cle">{{ mesure.libelle }}</option>
+                }
+            </select>
+        }
+    </div>
+    <!-- Emprunts enlevés : un clic sur l'un le remet, « Tout remettre » les remet tous (comme le bilan par catégorie). -->
+    @let masques = (masques$ | async) ?? [];
+    @if (masques.length && ouvert === null) {
+        <div class="masques">
+            <span>Emprunts enlevés :</span>
+            @for (masque of masques; track masque) {
+                <span matTooltip="Remettre l'emprunt" class="pastille-masque" role="button" tabindex="0" (click)="reafficher(masque)" (keydown.enter)="reafficher(masque)">
+                    {{ masque }} <mat-icon>undo</mat-icon>
+                </span>
+            }
+            <span class="retour" role="button" tabindex="0" (click)="reafficher()" (keydown.enter)="reafficher()">Tout remettre</span>
+        </div>
+    }
+    <!-- Emprunt ouvert : retour à tous les emprunts. -->
+    @if (ouvert !== null) {
+        <div class="liens">
+            <div class="retour" role="button" tabindex="0" (click)="fermer()" (keydown.enter)="fermer()"><mat-icon>arrow_back</mat-icon> Tous les emprunts</div>
+            <strong>{{ ouvert.nom }}</strong>
+        </div>
+    }
+    @let parts = parts$ | async;
+    @if (parts === null) {
+        <div class="chargement"><mat-spinner diameter="40" /></div>
+    } @else if (parts.length) {
+        <div class="camembert">
+            <svg viewBox="0 0 200 200" role="img" [attr.aria-label]="ouvert === null ? 'Échéances par emprunt' : 'Répartition des échéances de ' + ouvert.nom">
+                @for (part of parts; track part.nom) {
+                    <path
+                        [attr.d]="part.chemin"
+                        [attr.fill]="part.couleur"
+                        [class.estompee]="survol !== null && survol !== part.nom"
+                        [class.ouvrable]="ouvert === null"
+                        (click)="ouvrir(part)"
+                        (mouseenter)="survol = part.nom"
+                        (mouseleave)="survol = null">
+                        <title>
+                            {{ part.nom }} : {{ part.montant | currency: "EUR" }} ({{ part.pourcentage | number: "1.0-1" }} %){{ ouvert === null ? " - cliquer pour voir la répartition" : "" }}
+                        </title>
+                    </path>
+                }
+            </svg>
+            <!-- Légende : couleur, emprunt, montant et part du total. -->
+            <div class="legende">
+                <table>
+                    @for (part of parts; track part.nom) {
+                        <tr
+                            [matTooltip]="ouvert === null ? 'Voir la répartition' : ''"
+                            [class.survolee]="survol === part.nom"
+                            [class.ouvrable]="ouvert === null"
+                            (click)="ouvrir(part)"
+                            (mouseenter)="survol = part.nom"
+                            (mouseleave)="survol = null">
+                            <td><span class="pastille" [style.background]="part.couleur"></span>{{ part.nom }}</td>
+                            <td class="montant">{{ part.montant | currency: "EUR" }}</td>
+                            <td class="montant">{{ part.pourcentage | number: "1.0-1" }} %</td>
+                            <!-- Enlever : emprunts seulement (pas la répartition d'un emprunt ouvert). -->
+                            <td class="icone">
+                                @if (ouvert === null) {
+                                    <mat-icon matTooltip="Enlever l'emprunt" class="enlever" role="button" tabindex="0" (click)="masquer($event, part.nom)" (keydown.enter)="masquer($event, part.nom)"
+                                        >close</mat-icon
+                                    >
+                                }
+                            </td>
+                        </tr>
+                    }
+                    <tr class="somme">
+                        <!-- Total des échéances (détail d'un emprunt, ou montant « Échéances »), sinon du montant choisi. -->
+                        <td>{{ ouvert !== null || mesure.cle === "credit" ? "Total échéances" : "Total " + mesure.libelle.toLowerCase() }}</td>
+                        <td class="montant">{{ total(parts) | currency: "EUR" }}</td>
+                        <td class="montant">100 %</td>
+                        <td></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    } @else {
+        <p class="vide">Aucune échéance</p>
+    }
+</mat-dialog-content>
+<!-- Hors de la zone qui défile : le bouton Fermer reste toujours visible. -->
+<mat-dialog-actions class="boite">
+    <button type="button" mat-dialog-close>Fermer</button>
+</mat-dialog-actions>

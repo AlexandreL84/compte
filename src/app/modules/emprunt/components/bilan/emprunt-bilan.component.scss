@@ -1,0 +1,174 @@
+// Mêmes styles que le bilan par catégorie des comptes.
+// Filtres côte à côte, au-dessus du camembert.
+.filtres {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+
+    select {
+        flex: 1;
+        min-width: 0;
+    }
+}
+.montant {
+    text-align: right;
+}
+// Camembert à gauche, légende à droite (l'un sous l'autre sur téléphone).
+.camembert {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 10px;
+
+    svg {
+        flex: 0 0 300px;
+        width: 300px;
+        height: 300px;
+
+        path {
+            stroke: white;
+            stroke-width: 2px;
+            stroke-linejoin: round;
+            transition: opacity 0.15s;
+
+            &.estompee {
+                opacity: 0.35;
+            }
+            &.ouvrable {
+                cursor: pointer;
+            }
+        }
+    }
+    .legende {
+        flex: 1;
+        align-self: stretch;
+        max-height: 300px;
+        overflow-y: auto;
+
+        table {
+            width: 100%;
+            margin: 0;
+        }
+        td {
+            padding: 4px 8px;
+        }
+        tr.survolee td {
+            background: var(--clair);
+        }
+        tr.ouvrable {
+            cursor: pointer;
+        }
+        // Total collé en bas de la zone qui défile (trait du haut en ombre intérieure, comme le bilan par catégorie).
+        tr.somme td {
+            position: sticky;
+            bottom: 0;
+            font-weight: bold;
+            border: none;
+            box-shadow: inset 0 2px 0 var(--primary);
+            background: color-mix(in srgb, var(--clair), var(--fond));
+        }
+    }
+    .pastille {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        margin-right: 8px;
+        border-radius: 3px;
+        vertical-align: middle;
+    }
+
+    @media (max-width: 600px) {
+        flex-direction: column;
+
+        // Légende : noms sur plusieurs lignes au besoin et cellules resserrées, pour tenir dans la largeur.
+        .legende {
+            td {
+                padding: 4px 3px;
+                font-size: 13px;
+            }
+            td:first-child {
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+        }
+    }
+}
+// Retour à tous les emprunts et emprunt ouvert, au-dessus du camembert.
+.liens {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 8px;
+
+    .retour {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--primary);
+        cursor: pointer;
+
+        mat-icon {
+            font-size: 18px;
+            width: 18px;
+            height: 18px;
+        }
+    }
+}
+// Bouton d'une ligne de légende : enlever l'emprunt.
+td.icone {
+    width: 28px;
+    padding: 0 4px;
+}
+mat-icon.enlever {
+    vertical-align: middle;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: #999;
+    cursor: pointer;
+
+    &:hover {
+        color: #c00;
+    }
+}
+// Emprunts enlevés, au-dessus du camembert.
+.masques {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: #666;
+
+    .pastille-masque {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 2px 8px;
+        border-radius: 12px;
+        background: var(--clair);
+        color: var(--primary);
+        cursor: pointer;
+
+        mat-icon {
+            font-size: 16px;
+            width: 16px;
+            height: 16px;
+        }
+    }
+    .retour {
+        color: var(--primary);
+        cursor: pointer;
+    }
+}
+// Spinner pendant le chargement.
+.chargement {
+    display: flex;
+    justify-content: center;
+    padding: 30px 0;
+}
+.vide {
+    padding: 12px;
+    text-align: center;
+    color: #666;
+}
